@@ -1,0 +1,156 @@
+/* 粒子場、游標、音效 / particle field, cursor, sound */
+(function () {
+  const cv = document.getElementById('field');
+  const ctx = cv.getContext('2d');
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let W = 0, H = 0, P = [], targets = null, ripples = [];
+  const ptr = { x: -9999, y: -9999, vx: 0, vy: 0, down: false, active: false, hand: false };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const palette = ['#3fffd2', '#ff4fa3', '#7da2ff', '#ffffff'];
+  let tint = null;
+
+  function resize() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const n = Math.min(1800, Math.floor(W * H / 900));
+    while (P.length < n) P.push(mk());
+    P.length = n;
+    if (targets && lastText) setText(lastText, lastOpts);
+  }
+  function mk() {
+    return { x: Math.random() * W, y: Math.random() * H, vx: 0, vy: 0, tx: null, ty: null,
+      c: palette[(Math.random() * palette.length) | 0], s: Math.random() * 1.6 + .4, ph: Math.random() * 6.28 };
+  }
+
+  // 以文字形成粒子目標 / sample text into particle targets
+  let lastText = null, lastOpts = null;
+  function setText(str, opts = {}) {
+    lastText = str; lastOpts = opts;
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const o = off.getContext('2d');
+    o.fillStyle = '#fff'; o.textAlign = 'center'; o.textBaseline = 'middle';
+    let fs = H * (opts.h || .5);
+    o.font = `900 ${fs}px "Space Grotesk","Noto Sans TC",sans-serif`;
+    const mw = W * (opts.maxW || .9), tw = o.measureText(str).width;
+    if (tw > mw) { fs *= mw / tw; o.font = `900 ${fs}px "Space Grotesk","Noto Sans TC",sans-serif`; }
+    o.fillText(str, W * (opts.x || .5), H * (opts.y || .42));
+    const d = o.getImageData(0, 0, W, H).data, pts = [];
+    const step = Math.max(4, Math.round(fs / 55));
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[(y * W + x) * 4 + 3] > 128) pts.push([x, y]);
+    pts.sort(() => Math.random() - .5);
+    targets = pts;
+    P.forEach((p, i) => { const t = pts[i]; if (t && i < pts.length) { p.tx = t[0]; p.ty = t[1]; } else { p.tx = p.ty = null; } });
+  }
+  function clearText() { targets = null; lastText = null; P.forEach(p => { p.tx = p.ty = null; }); }
+  function burst(x, y, color) {
+    ripples.push({ x, y, r: 0, a: 1, c: color || '#3fffd2' });
+    P.forEach(p => {
+      const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
+      if (d < 260) { const f = (260 - d) / 260 * 14; p.vx += dx / d * f; p.vy += dy / d * f; }
+    });
+  }
+
+  let t = 0;
+  function frame() {
+    t += 1;
+    ctx.fillStyle = 'rgba(5,6,10,.28)';
+    ctx.fillRect(0, 0, W, H);
+    const R = ptr.hand ? 170 : 120;
+    for (const p of P) {
+      if (p.tx != null) {
+        p.vx += (p.tx - p.x) * .012; p.vy += (p.ty - p.y) * .012;
+        p.vx *= .86; p.vy *= .86;
+      } else {
+        p.vx += Math.cos(p.ph + t * .004 + p.y * .003) * .03;
+        p.vy += Math.sin(p.ph + t * .003 + p.x * .003) * .03;
+        p.vx *= .97; p.vy *= .97;
+      }
+      if (ptr.active) {
+        const dx = p.x - ptr.x, dy = p.y - ptr.y, d2 = dx * dx + dy * dy;
+        if (d2 < R * R) {
+          const d = Math.sqrt(d2) || 1, f = (R - d) / R;
+          if (ptr.down) { p.vx -= dx / d * f * 1.6; p.vy -= dy / d * f * 1.6; }
+          else { p.vx += dx / d * f * 2.2 + ptr.vx * .04 * f; p.vy += dy / d * f * 2.2 + ptr.vy * .04 * f; }
+        }
+      }
+      p.x += p.vx; p.y += p.vy;
+      if (p.tx == null) {
+        if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10;
+        if (p.y < -10) p.y = H + 10; if (p.y > H + 10) p.y = -10;
+      }
+      const sp = Math.min(1, Math.hypot(p.vx, p.vy) / 6);
+      ctx.fillStyle = tint && p.tx == null && p.c !== '#ffffff' ? tint : p.c;
+      ctx.globalAlpha = p.tx != null ? .9 : .35 + sp * .6;
+      const s = p.s * (1 + sp * 1.5);
+      ctx.fillRect(p.x, p.y, s, s);
+    }
+    // 游標附近連線 / constellation lines near pointer
+    if (ptr.active) {
+      ctx.globalAlpha = 1; ctx.lineWidth = .6;
+      const near = [];
+      for (const p of P) { if (Math.abs(p.x - ptr.x) < 150 && Math.abs(p.y - ptr.y) < 150) { near.push(p); if (near.length > 60) break; } }
+      for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
+        const a = near[i], b = near[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 48) { ctx.strokeStyle = `rgba(63,255,210,${(1 - d / 48) * .5})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+    }
+    ripples = ripples.filter(r => r.a > 0.02);
+    for (const r of ripples) {
+      r.r += 9; r.a *= .93;
+      ctx.globalAlpha = r.a; ctx.strokeStyle = r.c; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.283); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ptr.vx *= .8; ptr.vy *= .8;
+    requestAnimationFrame(frame);
+  }
+
+  // 游標 / custom cursor
+  const cur = document.getElementById('cursor');
+  function move(x, y, hand) {
+    ptr.vx = x - ptr.x; ptr.vy = y - ptr.y;
+    if (Math.abs(ptr.vx) > 200) ptr.vx = ptr.vy = 0;
+    ptr.x = x; ptr.y = y; ptr.active = true; ptr.hand = !!hand;
+    cur.style.transform = `translate(${x}px,${y}px)`;
+    cur.classList.toggle('hand', !!hand);
+    const el = document.elementFromPoint(x, y);
+    const hot = el && el.closest('a,button,.card,[data-sfx]');
+    cur.classList.toggle('hot', !!hot);
+    if (hot && hot !== lastHot) { SFX.tick(); }
+    lastHot = hot;
+  }
+  let lastHot = null;
+  addEventListener('pointermove', e => { if (!ptr.handLock) move(e.clientX, e.clientY); }, { passive: true });
+  addEventListener('pointerdown', e => { ptr.down = true; cur.classList.add('press'); });
+  addEventListener('pointerup', e => { ptr.down = false; cur.classList.remove('press'); });
+  addEventListener('click', e => { burst(e.clientX, e.clientY, tint || undefined); SFX.blip(); });
+  addEventListener('pointerleave', () => { ptr.active = false; });
+  addEventListener('resize', resize);
+
+  // 音效（預設關閉）/ sound, off by default
+  const SFX = (() => {
+    let ac = null, on = false;
+    function tone(f, d, type = 'sine', g = .05) {
+      if (!on) return;
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      v.gain.setValueAtTime(g, ac.currentTime); v.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
+      o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    }
+    const scale = [261.6, 311.1, 349.2, 392, 466.2, 523.3, 622.3, 698.5];
+    return {
+      set(v) { on = v; if (v) tone(523.3, .25, 'triangle', .06); },
+      get on() { return on; },
+      tick() { tone(scale[(Math.random() * scale.length) | 0] * 2, .08, 'square', .015); },
+      blip() { tone(scale[(Math.random() * scale.length) | 0], .4, 'triangle', .05); },
+      chord() { [0, 2, 4].forEach((i, k) => setTimeout(() => tone(scale[i], .6, 'sine', .04), k * 70)); }
+    };
+  })();
+
+  window.FX = { setText, clearText, burst, move, ptr, SFX, setTint(c) { tint = c; } };
+  resize();
+  if (!reduced) frame(); else { ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H); }
+})();

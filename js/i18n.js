@@ -1,0 +1,47 @@
+/* 介面文字 / UI strings */
+window.I18N = {
+  zh: {
+    brand: "互動裝置與表演科技", brandShort: "IIPT",
+    course: "互動裝置與表演科技", courseEn: "Interactive Installation & Performance Technology",
+    showcase: "期末成果展", gesture: "手勢模式", sound: "音效",
+    navWorks: "作品", navVisit: "參觀資訊", navArchive: "歷屆", navAbout: "關於",
+    explore: "進入展覽", works: "展出作品", worksSub: "滑過卡片看見訊號，點開閱讀作品與作者",
+    all: "全部", group: "第 {n} 組", members: "創作者", tech: "技術", interaction: "互動方式",
+    watch: "觀看 30 秒示範影片", noVideo: "示範影片即將上線", back: "返回", prev: "上一件", next: "下一件",
+    countdownTo: "距離開展", days: "天", hours: "時", mins: "分", secs: "秒",
+    live: "● 展覽進行中，現在就來！", ended: "本屆展覽已圓滿結束，感謝參與",
+    visit: "參觀資訊", when: "時間", where: "地點", openMap: "開啟地圖", addCal: "加入行事曆",
+    archive: "歷屆展覽", archiveSub: "每一年的作品都會保存在這裡", worksCount: "{n} 件作品",
+    about: "關於課程",
+    aboutText: "「互動裝置與表演科技」是國立臺北科技大學的跨領域課程。學生以感測器、攝影機、聲音與即時影像為材料，設計能讓觀眾以身體參與的作品，並在學期末公開展出。本網站逐年紀錄每一屆的成果。",
+    footer: "國立臺北科技大學・互動裝置與表演科技課程",
+    gestureOn: "手勢模式運作中", gestureHelp: "移動食指控制游標・捏合拇指與食指＝點擊",
+    gestureLoading: "正在載入手部追蹤模型…", gestureDenied: "無法開啟攝影機，請確認瀏覽器權限",
+    gestureReady: "已偵測：舉起你的手吧！", gestureOff: "手勢模式已關閉",
+    touchHint: "點擊或拖曳畫面，粒子會回應你", mouseHint: "移動滑鼠、點擊畫面：粒子會回應你",
+    scrollHint: "往下捲動",
+    statWorks: "件作品", statArtists: "位創作者", statMins: "分鐘展演"
+  },
+  en: {
+    brand: "Interactive Installation & Performance Tech", brandShort: "IIPT",
+    course: "Interactive Installation & Performance Technology", courseEn: "互動裝置與表演科技",
+    showcase: "Final Showcase", gesture: "Gesture", sound: "Sound",
+    navWorks: "Works", navVisit: "Visit", navArchive: "Archive", navAbout: "About",
+    explore: "Enter the show", works: "Works", worksSub: "Hover a card to catch its signal. Open it to meet the work and its makers.",
+    all: "All", group: "Group {n}", members: "Artists", tech: "Tech", interaction: "Interaction",
+    watch: "Watch the 30-second demo", noVideo: "Demo video coming soon", back: "Back", prev: "Prev", next: "Next",
+    countdownTo: "Opening in", days: "days", hours: "hrs", mins: "min", secs: "sec",
+    live: "● Live now. Come on in!", ended: "This edition has ended. Thank you for coming.",
+    visit: "Visit", when: "When", where: "Where", openMap: "Open map", addCal: "Add to calendar",
+    archive: "Archive", archiveSub: "Every year's works live here", worksCount: "{n} works",
+    about: "About the course",
+    aboutText: "Interactive Installation & Performance Technology is an interdisciplinary course at National Taipei University of Technology. Students work with sensors, cameras, sound and real-time graphics to build pieces that audiences take part in with their bodies, and show them in a public exhibition at the end of each semester. This site records every year's results.",
+    footer: "National Taipei University of Technology · Interactive Installation & Performance Technology",
+    gestureOn: "Gesture mode on", gestureHelp: "Move your index finger to steer · pinch thumb + index to click",
+    gestureLoading: "Loading the hand-tracking model…", gestureDenied: "Camera unavailable. Check your browser permissions.",
+    gestureReady: "Tracking. Raise your hand!", gestureOff: "Gesture mode off",
+    touchHint: "Tap or drag: the particles react to you", mouseHint: "Move and click: the particles react to you",
+    scrollHint: "Scroll",
+    statWorks: "works", statArtists: "artists", statMins: "minutes live"
+  }
+};

@@ -1,0 +1,314 @@
+/* 網站主程式 / main app: routing, rendering, language */
+(function () {
+  const Y = window.IIPT.years;
+  const YEARS = window.IIPT_YEARS.filter(y => Y[y]);
+  const app = document.getElementById('app');
+  const detail = document.getElementById('detail');
+  let lang = localStorage.getItem('iipt-lang') || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  let filter = 'all', cdTimer = null, cur = null;
+
+  const T = (k, vars) => { let s = (I18N[lang][k] ?? k); if (vars) for (const v in vars) s = s.replace('{' + v + '}', vars[v]); return s; };
+  const L = o => (o && typeof o === 'object') ? (o[lang] ?? o.zh ?? o.en) : (o ?? '');
+  const other = () => lang === 'zh' ? 'en' : 'zh';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const paras = s => esc(s).split(/\n\s*\n/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+  const toast = msg => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); };
+  window.IIPT.toast = toast; window.IIPT.T = k => T(k);
+
+  // 亂碼解碼效果 / text scramble
+  const GLYPHS = '!<>-_\\/[]{}—=+*^?#░▒▓01';
+  function scramble(el) {
+    const final = el.dataset.text || el.textContent; el.dataset.text = final;
+    let f = 0; const len = final.length;
+    cancelAnimationFrame(el._raf);
+    const step = () => {
+      f++;
+      el.textContent = [...final].map((ch, i) => (i < f / 2 || ch === ' ') ? ch : GLYPHS[(Math.random() * GLYPHS.length) | 0]).join('');
+      if (f / 2 < len) el._raf = requestAnimationFrame(step);
+    };
+    step();
+  }
+
+  function applyStatic() {
+    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+    document.body.classList.toggle('lang-zh', lang === 'zh');
+    document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = T(el.dataset.i18n));
+    const [a, b] = document.querySelectorAll('#langBtn span');
+    a.classList.toggle('on', lang === 'zh'); b.classList.toggle('on', lang === 'en');
+    document.getElementById('yearNow').textContent = '© ' + new Date().getFullYear();
+    const latest = Y[YEARS[0]];
+    document.getElementById('nav').innerHTML =
+      `<a href="#/${latest.year}/works">${T('navWorks')}</a><a href="#/${latest.year}/visit">${T('navVisit')}</a><a href="#/archive">${T('navArchive')}</a><a href="#/${latest.year}/about">${T('navAbout')}</a>`;
+    const items = latest.works.map(w => `<span>${esc(L(w.title))}</span><i>✦</i>`).join('');
+    document.getElementById('marquee').innerHTML = items + items;
+  }
+
+  // ---------- 年度頁 / year page ----------
+  function yearPage(d) {
+    const ev = d.event, artists = d.works.reduce((n, w) => n + w.members.length, 0);
+    const mins = Math.round((new Date(ev.end) - new Date(ev.start)) / 60000);
+    const tagKeys = [...new Set(d.works.flatMap(w => w.tags))];
+    const isTouch = matchMedia('(hover:none)').matches;
+    return `
+    <section class="hero" id="hero">
+      <div class="kicker">${esc(L(d.edition))} · ${d.year} · ${esc(L(d.theme))}</div>
+      <h1><span class="scr">${T('course')}</span><span class="en">${T('courseEn')} — ${T('showcase')}</span></h1>
+      <div class="meta">
+        <div><b>${T('when').toUpperCase()}</b>${esc(L(ev.dateText))}</div>
+        <div><b>${T('where').toUpperCase()}</b>${esc(L(ev.venue))}</div>
+      </div>
+      <div id="cd"></div>
+      <div class="cta">
+        <a class="btn" href="#/${d.year}/works">${T('explore')} →</a>
+        <a class="btn ghost" href="#/${d.year}/visit">${T('visit')}</a>
+      </div>
+      <p class="sub" style="margin-top:22px;font-family:var(--mono);font-size:12px">↳ ${isTouch ? T('touchHint') : T('mouseHint')}</p>
+      <div class="hint">${T('scrollHint')}</div>
+    </section>
+
+    <section id="about" class="reveal">
+      <div class="kicker">00 / ${T('about')}</div>
+      <h2 class="sec">${esc(L(d.theme))}</h2>
+      <p class="sub" style="font-size:18px;color:var(--fg)">${esc(L(d.intro))}</p>
+      <p class="sub">${T('aboutText')}</p>
+      <div class="stats">
+        <div><b data-count="${d.works.length}">0</b><span>${T('statWorks')}</span></div>
+        <div><b data-count="${artists}">0</b><span>${T('statArtists')}</span></div>
+        <div><b data-count="${mins}">0</b><span>${T('statMins')}</span></div>
+      </div>
+    </section>
+
+    <section id="works">
+      <div class="kicker">01 / ${T('works')}</div>
+      <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${String(d.works.length).padStart(2, '0')}</span></h2>
+      <p class="sub">${T('worksSub')}</p>
+      <div class="filters">
+        <button data-f="all" class="${filter === 'all' ? 'on' : ''}">${T('all')}</button>
+        ${tagKeys.map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${esc(L(d.tags[k]))}</button>`).join('')}
+      </div>
+      <div class="grid">
+        ${d.works.map(w => `
+        <a class="card reveal" href="#/${d.year}/${w.id}" data-tags="${w.tags.join(' ')}" style="--accent:${w.color}" data-color="${w.color}">
+          <div class="img"><img src="${w.image}" alt="${esc(L(w.title))}" loading="lazy"></div>
+          <span class="no">G${String(w.group).padStart(2, '0')}</span>
+          <span class="sig"><i></i><i></i><i></i><i></i></span>
+          <div class="body">
+            <h3>${esc(L(w.title))}</h3>
+            <div class="alt">${esc(w.title[other()])}</div>
+            <div class="who">${w.members.map(m => esc(L(m))).join(' · ')}</div>
+            <div class="tags">${w.tags.map(t => `<span class="tag">${esc(L(d.tags[t]))}</span>`).join('')}</div>
+          </div>
+          <span class="glare"></span>
+        </a>`).join('')}
+      </div>
+    </section>
+
+    <section id="visit" class="reveal">
+      <div class="kicker">02 / ${T('visit')}</div>
+      <h2 class="sec">${T('visit')}</h2>
+      <div class="visit">
+        <div class="panel">
+          <div class="k">${T('when').toUpperCase()}</div><p>${esc(L(ev.dateText))}</p>
+          <div class="k">${T('where').toUpperCase()}</div><p>${esc(L(ev.venue))}</p>
+          <p style="font-size:15px;color:var(--c1);font-weight:400">${esc(L(ev.free))}</p>
+          <div class="cta">
+            <a class="btn" href="${ev.map}" target="_blank" rel="noopener">${T('openMap')} ↗</a>
+            <a class="btn ghost" href="#" id="ics">${T('addCal')} ＋</a>
+          </div>
+        </div>
+        <div class="panel"><div class="radar"><b>NTUT<br>光華館 400</b></div></div>
+      </div>
+    </section>
+
+    ${archiveBlock()}`;
+  }
+
+  function archiveBlock() {
+    const next = Math.max(...YEARS) + 1;
+    return `<section id="archive" class="reveal">
+      <div class="kicker">03 / ${T('archive')}</div>
+      <h2 class="sec">${T('archive')}</h2>
+      <p class="sub">${T('archiveSub')}</p>
+      <div class="years">
+        ${YEARS.map(y => `<a class="yearcard" href="#/${y}"><b>${y}</b><span>${T('worksCount', { n: Y[y].works.length })} · ${esc(L(Y[y].theme))}</span></a>`).join('')}
+        <div class="yearcard soon"><b>${next}</b><span>coming soon</span></div>
+      </div>
+    </section>`;
+  }
+
+  // ---------- 作品頁 / work detail ----------
+  function workPage(d, w) {
+    const i = d.works.indexOf(w), prev = d.works[(i - 1 + d.works.length) % d.works.length], next = d.works[(i + 1) % d.works.length];
+    const initials = m => [...L(m)][0].toUpperCase();
+    return `<div class="d-wrap" style="--accent:${w.color}">
+      <div class="d-top">
+        <a class="chip" href="#/${d.year}/works">← ${T('back')}</a>
+        <span class="kicker">${d.year} · ${T('group', { n: w.group })}</span>
+      </div>
+      <div class="d-hero" id="dHero"><img src="${w.image}" alt="${esc(L(w.title))}"></div>
+      <div class="d-grid">
+        <div>
+          <h1 class="d-title scr">${esc(L(w.title))}</h1>
+          <div class="d-alt">${esc(w.title[other()])} — ${esc(L(w.sub))}</div>
+          <div class="d-desc" style="margin-top:28px">${paras(L(w.desc))}</div>
+          <div class="video">${w.video
+            ? `<iframe src="https://drive.google.com/file/d/${w.video}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="${esc(T('watch'))}"></iframe>`
+            : `<div class="ph">▶ ${T('noVideo')}</div>`}</div>
+        </div>
+        <aside class="d-side">
+          <div class="blk"><h4>${T('members').toUpperCase()}</h4>
+            ${w.members.map((m, k) => `<div class="person"><span class="avatar" style="background:hsl(${(w.group * 47 + k * 60) % 360} 90% 65%)">${esc(initials(m))}</span><span>${esc(L(m))}</span></div>`).join('')}
+          </div>
+          <div class="blk"><h4>${T('interaction').toUpperCase()}</h4><div class="tags" style="display:flex;gap:6px;flex-wrap:wrap">${w.tags.map(t => `<span class="tag">${esc(L(d.tags[t]))}</span>`).join('')}</div></div>
+          <div class="blk"><h4>${T('tech').toUpperCase()}</h4><div style="display:flex;gap:6px;flex-wrap:wrap">${w.tech.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div>
+          <div class="blk"><h4>${T('when').toUpperCase()} / ${T('where').toUpperCase()}</h4><div>${esc(L(d.event.dateText))}<br><span style="color:var(--dim)">${esc(L(d.event.venue))}</span></div></div>
+        </aside>
+      </div>
+      <div class="d-nav">
+        <a class="btn ghost" href="#/${d.year}/${prev.id}">← ${esc(L(prev.title))}</a>
+        <span class="kbd">← →  ESC</span>
+        <a class="btn ghost" href="#/${d.year}/${next.id}">${esc(L(next.title))} →</a>
+      </div>
+    </div>`;
+  }
+
+  // ---------- 互動綁定 / interactions ----------
+  function bindYear(d) {
+    // 卡片 3D 傾斜 / tilt cards
+    app.querySelectorAll('.card').forEach(c => {
+      c.addEventListener('pointermove', e => {
+        const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+        c.style.transform = `rotateY(${(x - .5) * 14}deg) rotateX(${(.5 - y) * 14}deg) translateZ(10px)`;
+        c.style.setProperty('--gx', x * 100 + '%'); c.style.setProperty('--gy', y * 100 + '%');
+      });
+      c.addEventListener('pointerenter', () => { FX.setTint(c.dataset.color); scramble(c.querySelector('h3')); });
+      c.addEventListener('pointerleave', () => { c.style.transform = ''; FX.setTint(null); });
+    });
+    // 篩選 / filters
+    app.querySelectorAll('.filters button').forEach(b => b.addEventListener('click', e => {
+      e.preventDefault(); filter = b.dataset.f;
+      app.querySelectorAll('.filters button').forEach(x => x.classList.toggle('on', x === b));
+      app.querySelectorAll('.card').forEach(c => c.classList.toggle('hide', filter !== 'all' && !c.dataset.tags.split(' ').includes(filter)));
+      FX.SFX.chord();
+    }));
+    app.querySelectorAll('.filters button.on').forEach(b => b.click());
+    // 行事曆 / calendar file
+    const ics = document.getElementById('ics');
+    if (ics) ics.addEventListener('click', e => {
+      e.preventDefault();
+      const f = s => new Date(s).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+      const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//IIPT//Showcase//EN', 'BEGIN:VEVENT', 'UID:iipt-' + d.year + '@showcase',
+        'DTSTAMP:' + f(Date.now()), 'DTSTART:' + f(d.event.start), 'DTEND:' + f(d.event.end),
+        'SUMMARY:' + T('course') + ' ' + T('showcase') + ' ' + d.year, 'LOCATION:' + L(d.event.venue), 'URL:' + location.href.split('#')[0],
+        'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = `iipt-${d.year}.ics`; a.click();
+    });
+    countdown(d);
+  }
+
+  function countdown(d) {
+    clearInterval(cdTimer);
+    const el = document.getElementById('cd'); if (!el) return;
+    const s = new Date(d.event.start), e = new Date(d.event.end);
+    const tick = () => {
+      const now = new Date();
+      if (now >= e) { el.innerHTML = `<div class="cd-label">${T('ended')}</div>`; clearInterval(cdTimer); return; }
+      if (now >= s) { el.innerHTML = `<div class="live">${T('live')}</div>`; return; }
+      let ms = s - now; const D = Math.floor(ms / 864e5); ms -= D * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5;
+      const m = Math.floor(ms / 6e4); const sec = Math.floor((ms - m * 6e4) / 1000);
+      const p = n => String(n).padStart(2, '0');
+      el.innerHTML = `<div class="cd-label">${T('countdownTo')}</div><div class="cd">
+        <div><b>${p(D)}</b><small>${T('days')}</small></div><div><b>${p(h)}</b><small>${T('hours')}</small></div>
+        <div><b>${p(m)}</b><small>${T('mins')}</small></div><div><b>${p(sec)}</b><small>${T('secs')}</small></div></div>`;
+    };
+    tick(); cdTimer = setInterval(tick, 1000);
+  }
+
+  // 捲動顯現與數字跳動 / reveal on scroll + count up
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('in');
+    e.target.querySelectorAll('[data-count]').forEach(b => {
+      const n = +b.dataset.count, t0 = performance.now();
+      const f = t => { const k = Math.min(1, (t - t0) / 1200); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    });
+    io.unobserve(e.target);
+  }), { threshold: .12 });
+
+  // 粒子組字只在首屏 / particle text only while hero is visible
+  let heroObs = null;
+  function heroText(d) {
+    heroObs && heroObs.disconnect();
+    const hero = document.getElementById('hero'); if (!hero) { FX.clearText(); return; }
+    const small = innerWidth < 700;
+    heroObs = new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio > .45) FX.setText(String(d.year), small ? { h: .3, maxW: .9, x: .5, y: .26 } : { h: .42, maxW: .4, x: .77, y: .4 });
+      else FX.clearText();
+    }, { threshold: [0, .45, 1] });
+    heroObs.observe(hero);
+  }
+
+  // ---------- 路由 / router ----------
+  function route() {
+    const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    const year = /^\d{4}$/.test(parts[0]) ? +parts[0] : YEARS[0];
+    const d = Y[year] || Y[YEARS[0]];
+    const sub = parts[0] === 'archive' ? 'archive' : parts[1];
+    const work = d.works.find(w => w.id === sub);
+
+    if (cur !== d.year) { cur = d.year; app.innerHTML = yearPage(d); bindYear(d); app.querySelectorAll('.reveal').forEach(el => io.observe(el)); app.querySelectorAll('.scr').forEach(scramble); heroText(d); }
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === location.hash));
+
+    if (work) {
+      detail.innerHTML = workPage(d, work); detail.hidden = false; detail.scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+      detail.querySelectorAll('.scr').forEach(scramble);
+      FX.setTint(work.color); FX.burst(innerWidth / 2, innerHeight / 2, work.color); FX.SFX.chord();
+      document.title = `${L(work.title)} | ${T('course')} ${d.year}`;
+      const hero = document.getElementById('dHero'), img = hero.querySelector('img');
+      hero.addEventListener('pointermove', e => { const r = hero.getBoundingClientRect(); img.style.transform = `translate(${((e.clientX - r.left) / r.width - .5) * -3}%,${((e.clientY - r.top) / r.height - .5) * -3}%) scale(1.02)`; });
+    } else {
+      if (!detail.hidden) { detail.hidden = true; detail.innerHTML = ''; document.body.style.overflow = ''; FX.setTint(null); }
+      document.title = `${T('course')} ${T('showcase')} ${d.year} | Interactive Installation & Performance Technology`;
+      const target = sub && document.getElementById(sub);
+      if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 30);
+      else if (!sub && !route.fromDetail) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  addEventListener('hashchange', route);
+  addEventListener('keydown', e => {
+    if (detail.hidden) return;
+    const parts = location.hash.replace(/^#\/?/, '').split('/'); const d = Y[+parts[0]]; if (!d) return;
+    const i = d.works.findIndex(w => w.id === parts[1]);
+    if (e.key === 'Escape') location.hash = `#/${d.year}/works`;
+    if (e.key === 'ArrowRight') location.hash = `#/${d.year}/${d.works[(i + 1) % d.works.length].id}`;
+    if (e.key === 'ArrowLeft') location.hash = `#/${d.year}/${d.works[(i - 1 + d.works.length) % d.works.length].id}`;
+  });
+  detail.addEventListener('click', e => { if (e.target === detail) location.hash = `#/${cur}/works`; });
+
+  document.getElementById('langBtn').addEventListener('click', () => {
+    lang = other(); localStorage.setItem('iipt-lang', lang); applyStatic();
+    const y = window.scrollY; cur = null; route(); window.scrollTo(0, y);
+  });
+  document.getElementById('soundBtn').addEventListener('click', e => {
+    const on = !FX.SFX.on; FX.SFX.set(on); e.currentTarget.setAttribute('aria-pressed', on);
+  });
+
+  // 開機畫面 / boot sequence (once per session)
+  function boot() {
+    const b = document.getElementById('boot'), pre = document.getElementById('bootText');
+    if (sessionStorage.getItem('iipt-boot') || matchMedia('(prefers-reduced-motion: reduce)').matches) { b.remove(); return; }
+    sessionStorage.setItem('iipt-boot', 1);
+    const d = Y[YEARS[0]];
+    const lines = ['> IIPT/OS v' + d.year + '.12', '> init sensors ........ [ OK ]', '> camera / mic / hands  [ OK ]',
+      '> loading ' + d.works.length + ' works ....... [ OK ]', ...d.works.map(w => '  · G' + w.group + '  ' + w.title.en), '> 互動裝置與表演科技 :: ready_', ''];
+    let i = 0; const go = () => { pre.textContent += lines[i++] + '\n'; if (i < lines.length) setTimeout(go, 70); else setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 700); }, 350); };
+    b.addEventListener('click', () => { b.classList.add('done'); setTimeout(() => b.remove(), 600); });
+    go();
+  }
+
+  applyStatic(); route(); boot();
+})();
