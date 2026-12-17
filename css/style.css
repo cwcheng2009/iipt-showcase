@@ -181,3 +181,20 @@ footer{position:relative;z-index:2;border-top:1px solid var(--line);padding:0 0 
 .reveal{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s}
 .reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+/* 中英對照 / bilingual */
+.en2{display:block;font-family:var(--sans);font-size:.6em;font-weight:400;opacity:.72;letter-spacing:.01em;margin-top:.25em;line-height:1.3}
+p .en2,.sub .en2{font-size:.92em;margin-top:.5em}
+.tag .en2,button .en2,nav a .en2,.btn .en2,.chip .en2,small .en2,.kicker .en2,.k .en2,h4 .en2,.cd-label .en2,.hero .meta b .en2,.stats span .en2,.yearcard span .en2,.gp-info .en2,.who .en2{display:inline;font-size:.92em;margin:0 0 0 .45em;letter-spacing:inherit}
+.kicker .en2::before,.k .en2::before,h4 .en2::before,.cd-label .en2::before,.hero .meta b .en2::before{content:"/ "}
+.card h3 .en2{font-size:.68em;color:var(--dim);opacity:1}
+.d-title-en{font-size:clamp(20px,2.6vw,32px);color:var(--dim);font-weight:700;line-height:1.2;margin-bottom:.4em}
+.d-desc.bi{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.d-desc.bi > div{border-top:1px solid var(--line);padding-top:12px}
+.d-desc.bi p{font-size:15.5px}
+.d-desc.bi [lang=en] p{font-family:var(--sans);color:#bfc9dc}
+.d-desc .lbl{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent,var(--c1));margin-bottom:10px}
+@media (max-width:1000px){.d-desc.bi{grid-template-columns:1fr}}
+.lang span.on{color:var(--c1)}
+.lang-both .d-grid{grid-template-columns:2.2fr 1fr}
+@media (max-width:860px){.lang-both .d-grid{grid-template-columns:1fr}}

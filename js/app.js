@@ -4,12 +4,17 @@
   const YEARS = window.IIPT_YEARS.filter(y => Y[y]);
   const app = document.getElementById('app');
   const detail = document.getElementById('detail');
-  let lang = localStorage.getItem('iipt-lang') || ((navigator.language || 'zh').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  let lang = localStorage.getItem('iipt-lang2') || 'both'; // both | zh | en
   let filter = 'all', cdTimer = null, cur = null;
 
-  const T = (k, vars) => { let s = (I18N[lang][k] ?? k); if (vars) for (const v in vars) s = s.replace('{' + v + '}', vars[v]); return s; };
-  const L = o => (o && typeof o === 'object') ? (o[lang] ?? o.zh ?? o.en) : (o ?? '');
-  const other = () => lang === 'zh' ? 'en' : 'zh';
+  const tl = (lg, k, vars) => { let s = (I18N[lg][k] ?? k); if (vars) for (const v in vars) s = s.replace('{' + v + '}', vars[v]); return s; };
+  const T = (k, vars) => tl(lang === 'en' ? 'en' : 'zh', k, vars);
+  const L = o => (o && typeof o === 'object') ? (o[lang === 'en' ? 'en' : 'zh'] ?? o.zh ?? o.en) : (o ?? '');
+  const other = () => lang === 'en' ? 'zh' : 'en';
+  // 中英對照：中文在上、英文在下 / bilingual: Chinese first, English under it
+  const TB = (k, vars) => lang === 'both' ? `${tl('zh', k, vars)}<span class="en2">${tl('en', k, vars)}</span>` : T(k, vars);
+  const LB = o => { if (lang !== 'both' || !o || typeof o !== 'object' || o.zh === o.en) return esc(L(o)); return `${esc(o.zh)}<span class="en2">${esc(o.en)}</span>`; };
+  const altTitle = w => lang === 'both' ? '' : esc(w.title[other()]);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const paras = s => esc(s).split(/\n\s*\n/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
   const toast = msg => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); };
@@ -30,16 +35,16 @@
   }
 
   function applyStatic() {
-    document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
-    document.body.classList.toggle('lang-zh', lang === 'zh');
-    document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = T(el.dataset.i18n));
-    const [a, b] = document.querySelectorAll('#langBtn span');
-    a.classList.toggle('on', lang === 'zh'); b.classList.toggle('on', lang === 'en');
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-Hant';
+    document.body.classList.toggle('lang-zh', lang !== 'en'); document.body.classList.toggle('lang-both', lang === 'both');
+    document.querySelectorAll('[data-i18n]').forEach(el => el.innerHTML = (el.closest('.tools,.brand') ? T(el.dataset.i18n) : TB(el.dataset.i18n)));
+    const [a, b, c] = document.querySelectorAll('#langBtn span');
+    a.classList.toggle('on', lang === 'both'); b.classList.toggle('on', lang === 'zh'); c.classList.toggle('on', lang === 'en');
     document.getElementById('yearNow').textContent = '© ' + new Date().getFullYear();
     const latest = Y[YEARS[0]];
     document.getElementById('nav').innerHTML =
-      `<a href="#/${latest.year}/works">${T('navWorks')}</a><a href="#/${latest.year}/visit">${T('navVisit')}</a><a href="#/archive">${T('navArchive')}</a><a href="#/${latest.year}/about">${T('navAbout')}</a>`;
-    const items = latest.works.map(w => `<span>${esc(L(w.title))}</span><i>✦</i>`).join('');
+      `<a href="#/${latest.year}/works">${TB('navWorks')}</a><a href="#/${latest.year}/visit">${TB('navVisit')}</a><a href="#/archive">${TB('navArchive')}</a><a href="#/${latest.year}/about">${TB('navAbout')}</a>`;
+    const items = latest.works.map(w => `<span>${esc(w.title.zh)}${w.title.zh !== w.title.en ? ' · ' + esc(w.title.en) : ''}</span><i>✦</i>`).join('');
     document.getElementById('marquee').innerHTML = items + items;
   }
 
@@ -51,40 +56,40 @@
     const isTouch = matchMedia('(hover:none)').matches;
     return `
     <section class="hero" id="hero">
-      <div class="kicker">${esc(L(d.edition))} · ${d.year} · ${esc(L(d.theme))}</div>
-      <h1><span class="scr">${T('course')}</span><span class="en">${T('courseEn')} — ${T('showcase')}</span></h1>
+      <div class="kicker">${LB((d.edition))} · ${d.year} · ${LB((d.theme))}</div>
+      <h1><span class="scr">${T('course')}</span><span class="en">${T('courseEn')} — ${lang === 'both' ? '期末成果展 Final Showcase' : T('showcase')}</span></h1>
       <div class="meta">
-        <div><b>${T('when').toUpperCase()}</b>${esc(L(ev.dateText))}</div>
-        <div><b>${T('where').toUpperCase()}</b>${esc(L(ev.venue))}</div>
+        <div><b>${TB('when')}</b>${LB((ev.dateText))}</div>
+        <div><b>${TB('where')}</b>${LB((ev.venue))}</div>
       </div>
       <div id="cd"></div>
       <div class="cta">
-        <a class="btn" href="#/${d.year}/works">${T('explore')} →</a>
-        <a class="btn ghost" href="#/${d.year}/visit">${T('visit')}</a>
+        <a class="btn" href="#/${d.year}/works">${TB('explore')} →</a>
+        <a class="btn ghost" href="#/${d.year}/visit">${TB('visit')}</a>
       </div>
-      <p class="sub" style="margin-top:22px;font-family:var(--mono);font-size:12px">↳ ${isTouch ? T('touchHint') : T('mouseHint')}</p>
-      <div class="hint">${T('scrollHint')}</div>
+      <p class="sub" style="margin-top:22px;font-family:var(--mono);font-size:12px">↳ ${isTouch ? TB('touchHint') : TB('mouseHint')}</p>
+      <div class="hint">${TB('scrollHint')}</div>
     </section>
 
     <section id="about" class="reveal">
-      <div class="kicker">00 / ${T('about')}</div>
-      <h2 class="sec">${esc(L(d.theme))}</h2>
-      <p class="sub" style="font-size:18px;color:var(--fg)">${esc(L(d.intro))}</p>
-      <p class="sub">${T('aboutText')}</p>
+      <div class="kicker">00 / ${TB('about')}</div>
+      <h2 class="sec">${LB((d.theme))}</h2>
+      <p class="sub" style="font-size:18px;color:var(--fg)">${LB((d.intro))}</p>
+      <p class="sub">${TB('aboutText')}</p>
       <div class="stats">
-        <div><b data-count="${d.works.length}">0</b><span>${T('statWorks')}</span></div>
-        <div><b data-count="${artists}">0</b><span>${T('statArtists')}</span></div>
-        <div><b data-count="${mins}">0</b><span>${T('statMins')}</span></div>
+        <div><b data-count="${d.works.length}">0</b><span>${TB('statWorks')}</span></div>
+        <div><b data-count="${artists}">0</b><span>${TB('statArtists')}</span></div>
+        <div><b data-count="${mins}">0</b><span>${TB('statMins')}</span></div>
       </div>
     </section>
 
     <section id="works">
-      <div class="kicker">01 / ${T('works')}</div>
-      <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${String(d.works.length).padStart(2, '0')}</span></h2>
-      <p class="sub">${T('worksSub')}</p>
+      <div class="kicker">01 / ${TB('works')}</div>
+      <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${String(d.works.length).padStart(2, '0')}</span>${lang === 'both' ? `<span class="en2">${I18N.en.works}</span>` : ''}</h2>
+      <p class="sub">${TB('worksSub')}</p>
       <div class="filters">
-        <button data-f="all" class="${filter === 'all' ? 'on' : ''}">${T('all')}</button>
-        ${tagKeys.map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${esc(L(d.tags[k]))}</button>`).join('')}
+        <button data-f="all" class="${filter === 'all' ? 'on' : ''}">${TB('all')}</button>
+        ${tagKeys.map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${LB((d.tags[k]))}</button>`).join('')}
       </div>
       <div class="grid">
         ${d.works.map(w => `
@@ -93,10 +98,10 @@
           <span class="no">G${String(w.group).padStart(2, '0')}</span>
           <span class="sig"><i></i><i></i><i></i><i></i></span>
           <div class="body">
-            <h3>${esc(L(w.title))}</h3>
-            <div class="alt">${esc(w.title[other()])}</div>
-            <div class="who">${w.members.map(m => esc(L(m))).join(' · ')}</div>
-            <div class="tags">${w.tags.map(t => `<span class="tag">${esc(L(d.tags[t]))}</span>`).join('')}</div>
+            <h3><span class="t">${esc(L(w.title))}</span>${lang === 'both' && w.title.zh !== w.title.en ? `<span class="en2">${esc(w.title.en)}</span>` : ''}</h3>
+            <div class="alt">${altTitle(w)}</div>
+            <div class="who">${w.members.map(m => LB((m))).join(' · ')}</div>
+            <div class="tags">${w.tags.map(t => `<span class="tag">${LB((d.tags[t]))}</span>`).join('')}</div>
           </div>
           <span class="glare"></span>
         </a>`).join('')}
@@ -104,16 +109,16 @@
     </section>
 
     <section id="visit" class="reveal">
-      <div class="kicker">02 / ${T('visit')}</div>
-      <h2 class="sec">${T('visit')}</h2>
+      <div class="kicker">02 / ${TB('visit')}</div>
+      <h2 class="sec">${TB('visit')}</h2>
       <div class="visit">
         <div class="panel">
-          <div class="k">${T('when').toUpperCase()}</div><p>${esc(L(ev.dateText))}</p>
-          <div class="k">${T('where').toUpperCase()}</div><p>${esc(L(ev.venue))}</p>
-          <p style="font-size:15px;color:var(--c1);font-weight:400">${esc(L(ev.free))}</p>
+          <div class="k">${TB('when')}</div><p>${LB((ev.dateText))}</p>
+          <div class="k">${TB('where')}</div><p>${LB((ev.venue))}</p>
+          <p style="font-size:15px;color:var(--c1);font-weight:400">${LB((ev.free))}</p>
           <div class="cta">
-            <a class="btn" href="${ev.map}" target="_blank" rel="noopener">${T('openMap')} ↗</a>
-            <a class="btn ghost" href="#" id="ics">${T('addCal')} ＋</a>
+            <a class="btn" href="${ev.map}" target="_blank" rel="noopener">${TB('openMap')} ↗</a>
+            <a class="btn ghost" href="#" id="ics">${TB('addCal')} ＋</a>
           </div>
         </div>
         <div class="panel"><div class="radar"><b>NTUT<br>光華館 400</b></div></div>
@@ -126,11 +131,11 @@
   function archiveBlock() {
     const next = Math.max(...YEARS) + 1;
     return `<section id="archive" class="reveal">
-      <div class="kicker">03 / ${T('archive')}</div>
-      <h2 class="sec">${T('archive')}</h2>
-      <p class="sub">${T('archiveSub')}</p>
+      <div class="kicker">03 / ${TB('archive')}</div>
+      <h2 class="sec">${TB('archive')}</h2>
+      <p class="sub">${TB('archiveSub')}</p>
       <div class="years">
-        ${YEARS.map(y => `<a class="yearcard" href="#/${y}"><b>${y}</b><span>${T('worksCount', { n: Y[y].works.length })} · ${esc(L(Y[y].theme))}</span></a>`).join('')}
+        ${YEARS.map(y => `<a class="yearcard" href="#/${y}"><b>${y}</b><span>${TB('worksCount', { n: Y[y].works.length })} · ${LB((Y[y].theme))}</span></a>`).join('')}
         <div class="yearcard soon"><b>${next}</b><span>coming soon</span></div>
       </div>
     </section>`;
@@ -142,32 +147,32 @@
     const initials = m => [...L(m)][0].toUpperCase();
     return `<div class="d-wrap" style="--accent:${w.color}">
       <div class="d-top">
-        <a class="chip" href="#/${d.year}/works">← ${T('back')}</a>
-        <span class="kicker">${d.year} · ${T('group', { n: w.group })}</span>
+        <a class="chip" href="#/${d.year}/works">← ${TB('back')}</a>
+        <span class="kicker">${d.year} · ${TB('group', { n: w.group })}</span>
       </div>
       <div class="d-hero" id="dHero"><img src="${w.image}" alt="${esc(L(w.title))}"></div>
       <div class="d-grid">
         <div>
-          <h1 class="d-title scr">${esc(L(w.title))}</h1>
-          <div class="d-alt">${esc(w.title[other()])} — ${esc(L(w.sub))}</div>
-          <div class="d-desc" style="margin-top:28px">${paras(L(w.desc))}</div>
+          <h1 class="d-title scr">${esc(L(w.title))}</h1>${lang === 'both' && w.title.zh !== w.title.en ? `<div class="d-title-en">${esc(w.title.en)}</div>` : ''}
+          <div class="d-alt">${altTitle(w) ? altTitle(w) + ' — ' : ''}${LB((w.sub))}</div>
+          ${lang === 'both' ? `<div class="d-desc bi" style="margin-top:28px"><div lang="zh-Hant"><span class="lbl">中文</span>${paras(w.desc.zh)}</div><div lang="en"><span class="lbl">English</span>${paras(w.desc.en)}</div></div>` : `<div class="d-desc" style="margin-top:28px">${paras(L(w.desc))}</div>`}
           <div class="video">${w.video
             ? `<iframe src="https://drive.google.com/file/d/${w.video}/preview" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="${esc(T('watch'))}"></iframe>`
-            : `<div class="ph">▶ ${T('noVideo')}</div>`}</div>
+            : `<div class="ph">▶ ${TB('noVideo')}</div>`}</div>
         </div>
         <aside class="d-side">
-          <div class="blk"><h4>${T('members').toUpperCase()}</h4>
-            ${w.members.map((m, k) => `<div class="person"><span class="avatar" style="background:hsl(${(w.group * 47 + k * 60) % 360} 90% 65%)">${esc(initials(m))}</span><span>${esc(L(m))}</span></div>`).join('')}
+          <div class="blk"><h4>${TB('members')}</h4>
+            ${w.members.map((m, k) => `<div class="person"><span class="avatar" style="background:hsl(${(w.group * 47 + k * 60) % 360} 90% 65%)">${esc(initials(m))}</span><span>${LB((m))}</span></div>`).join('')}
           </div>
-          <div class="blk"><h4>${T('interaction').toUpperCase()}</h4><div class="tags" style="display:flex;gap:6px;flex-wrap:wrap">${w.tags.map(t => `<span class="tag">${esc(L(d.tags[t]))}</span>`).join('')}</div></div>
-          <div class="blk"><h4>${T('tech').toUpperCase()}</h4><div style="display:flex;gap:6px;flex-wrap:wrap">${w.tech.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div>
-          <div class="blk"><h4>${T('when').toUpperCase()} / ${T('where').toUpperCase()}</h4><div>${esc(L(d.event.dateText))}<br><span style="color:var(--dim)">${esc(L(d.event.venue))}</span></div></div>
+          <div class="blk"><h4>${TB('interaction')}</h4><div class="tags" style="display:flex;gap:6px;flex-wrap:wrap">${w.tags.map(t => `<span class="tag">${LB((d.tags[t]))}</span>`).join('')}</div></div>
+          <div class="blk"><h4>${TB('tech')}</h4><div style="display:flex;gap:6px;flex-wrap:wrap">${w.tech.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div></div>
+          <div class="blk"><h4>${TB('when')} / ${TB('where')}</h4><div>${LB((d.event.dateText))}<br><span style="color:var(--dim)">${LB((d.event.venue))}</span></div></div>
         </aside>
       </div>
       <div class="d-nav">
-        <a class="btn ghost" href="#/${d.year}/${prev.id}">← ${esc(L(prev.title))}</a>
+        <a class="btn ghost" href="#/${d.year}/${prev.id}">← ${LB((prev.title))}</a>
         <span class="kbd">← →  ESC</span>
-        <a class="btn ghost" href="#/${d.year}/${next.id}">${esc(L(next.title))} →</a>
+        <a class="btn ghost" href="#/${d.year}/${next.id}">${LB((next.title))} →</a>
       </div>
     </div>`;
   }
@@ -181,7 +186,7 @@
         c.style.transform = `rotateY(${(x - .5) * 14}deg) rotateX(${(.5 - y) * 14}deg) translateZ(10px)`;
         c.style.setProperty('--gx', x * 100 + '%'); c.style.setProperty('--gy', y * 100 + '%');
       });
-      c.addEventListener('pointerenter', () => { FX.setTint(c.dataset.color); scramble(c.querySelector('h3')); });
+      c.addEventListener('pointerenter', () => { FX.setTint(c.dataset.color); scramble(c.querySelector('h3 .t')); });
       c.addEventListener('pointerleave', () => { c.style.transform = ''; FX.setTint(null); });
     });
     // 篩選 / filters
@@ -213,14 +218,14 @@
     const s = new Date(d.event.start), e = new Date(d.event.end);
     const tick = () => {
       const now = new Date();
-      if (now >= e) { el.innerHTML = `<div class="cd-label">${T('ended')}</div>`; clearInterval(cdTimer); return; }
-      if (now >= s) { el.innerHTML = `<div class="live">${T('live')}</div>`; return; }
+      if (now >= e) { el.innerHTML = `<div class="cd-label">${TB('ended')}</div>`; clearInterval(cdTimer); return; }
+      if (now >= s) { el.innerHTML = `<div class="live">${TB('live')}</div>`; return; }
       let ms = s - now; const D = Math.floor(ms / 864e5); ms -= D * 864e5; const h = Math.floor(ms / 36e5); ms -= h * 36e5;
       const m = Math.floor(ms / 6e4); const sec = Math.floor((ms - m * 6e4) / 1000);
       const p = n => String(n).padStart(2, '0');
-      el.innerHTML = `<div class="cd-label">${T('countdownTo')}</div><div class="cd">
-        <div><b>${p(D)}</b><small>${T('days')}</small></div><div><b>${p(h)}</b><small>${T('hours')}</small></div>
-        <div><b>${p(m)}</b><small>${T('mins')}</small></div><div><b>${p(sec)}</b><small>${T('secs')}</small></div></div>`;
+      el.innerHTML = `<div class="cd-label">${TB('countdownTo')}</div><div class="cd">
+        <div><b>${p(D)}</b><small>${TB('days')}</small></div><div><b>${p(h)}</b><small>${TB('hours')}</small></div>
+        <div><b>${p(m)}</b><small>${TB('mins')}</small></div><div><b>${p(sec)}</b><small>${TB('secs')}</small></div></div>`;
     };
     tick(); cdTimer = setInterval(tick, 1000);
   }
@@ -290,7 +295,7 @@
   detail.addEventListener('click', e => { if (e.target === detail) location.hash = `#/${cur}/works`; });
 
   document.getElementById('langBtn').addEventListener('click', () => {
-    lang = other(); localStorage.setItem('iipt-lang', lang); applyStatic();
+    lang = { both: 'zh', zh: 'en', en: 'both' }[lang]; localStorage.setItem('iipt-lang2', lang); applyStatic();
     const y = window.scrollY; cur = null; route(); window.scrollTo(0, y);
   });
   document.getElementById('soundBtn').addEventListener('click', e => {
