@@ -198,3 +198,15 @@ p .en2,.sub .en2{font-size:.92em;margin-top:.5em}
 .lang span.on{color:var(--c1)}
 .lang-both .d-grid{grid-template-columns:2.2fr 1fr}
 @media (max-width:860px){.lang-both .d-grid{grid-template-columns:1fr}}
+
+/* 創作者名單 / artist roster */
+.roster{margin-top:30px;border-top:1px solid var(--line)}
+.ros{display:grid;grid-template-columns:70px minmax(180px,1fr) 2fr;gap:16px;align-items:center;padding:18px 8px;border-bottom:1px solid var(--line);text-decoration:none;transition:background .25s,padding .25s}
+.ros:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent);padding-left:18px}
+.rg{font-family:var(--mono);color:var(--accent);font-size:13px}
+.rw{font-weight:700;font-size:18px;line-height:1.25}
+.rw small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.rn{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:clamp(17px,1.8vw,22px)}
+.rn b{font-weight:700}
+.rn .en2{display:block;font-size:.6em}
+@media (max-width:760px){.ros{grid-template-columns:50px 1fr}.rn{grid-column:1/-1}}

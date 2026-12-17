@@ -43,7 +43,7 @@
     document.getElementById('yearNow').textContent = '© ' + new Date().getFullYear();
     const latest = Y[YEARS[0]];
     document.getElementById('nav').innerHTML =
-      `<a href="#/${latest.year}/works">${TB('navWorks')}</a><a href="#/${latest.year}/visit">${TB('navVisit')}</a><a href="#/archive">${TB('navArchive')}</a><a href="#/${latest.year}/about">${TB('navAbout')}</a>`;
+      `<a href="#/${latest.year}/works">${TB('navWorks')}</a><a href="#/${latest.year}/artists">${TB('navArtists')}</a><a href="#/${latest.year}/visit">${TB('navVisit')}</a><a href="#/archive">${TB('navArchive')}</a><a href="#/${latest.year}/about">${TB('navAbout')}</a>`;
     const items = latest.works.map(w => `<span>${esc(w.title.zh)}${w.title.zh !== w.title.en ? ' · ' + esc(w.title.en) : ''}</span><i>✦</i>`).join('');
     document.getElementById('marquee').innerHTML = items + items;
   }
@@ -108,8 +108,21 @@
       </div>
     </section>
 
+    <section id="artists" class="reveal">
+      <div class="kicker">${TB('artistsK')}</div>
+      <h2 class="sec">${T('artistsH')}${lang === 'both' ? `<span class="en2">${I18N.en.artistsH}</span>` : ''}</h2>
+      <p class="sub">${TB('artistsSub', { n: artists })}</p>
+      <div class="roster">
+        ${d.works.map(w => `<a class="ros" href="#/${d.year}/${w.id}" style="--accent:${w.color}">
+          <span class="rg">G${String(w.group).padStart(2, '0')}</span>
+          <span class="rw">${esc(L(w.title))}${lang === 'both' && w.title.zh !== w.title.en ? `<small>${esc(w.title.en)}</small>` : ''}</span>
+          <span class="rn">${w.members.map(m => `<b>${LB(m)}</b>`).join('')}</span>
+        </a>`).join('')}
+      </div>
+    </section>
+
     <section id="visit" class="reveal">
-      <div class="kicker">02 / ${TB('visit')}</div>
+      <div class="kicker">03 / ${TB('visit')}</div>
       <h2 class="sec">${TB('visit')}</h2>
       <div class="visit">
         <div class="panel">
@@ -131,7 +144,7 @@
   function archiveBlock() {
     const next = Math.max(...YEARS) + 1;
     return `<section id="archive" class="reveal">
-      <div class="kicker">03 / ${TB('archive')}</div>
+      <div class="kicker">04 / ${TB('archive')}</div>
       <h2 class="sec">${TB('archive')}</h2>
       <p class="sub">${TB('archiveSub')}</p>
       <div class="years">
