@@ -71,6 +71,11 @@
       <div class="hint">${TB('scrollHint')}</div>
     </section>
 
+    ${d.promo ? `<section id="trailer" class="reveal">
+      <div class="kicker">${TB('trailerK')}</div>
+      <div class="trailer"><video src="${d.promo.src}" poster="${d.promo.poster}" controls playsinline preload="metadata"></video></div>
+    </section>` : ''}
+
     <section id="about" class="reveal">
       <div class="kicker">00 / ${TB('about')}</div>
       <h2 class="sec">${LB((d.theme))}</h2>
