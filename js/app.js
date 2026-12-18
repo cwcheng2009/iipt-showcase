@@ -320,7 +320,8 @@
   const sb = document.getElementById('soundBtn');
   const showSound = on => { sb.setAttribute('aria-pressed', on); sb.querySelector('.ic').textContent = on ? '♪' : '✕'; };
   sb.addEventListener('click', e => { e.stopPropagation(); const on = !FX.SFX.on; FX.SFX.set(on); showSound(on); toast(on ? T('soundOn') : T('soundOff')); });
-  addEventListener('iipt-sound', e => showSound(e.detail));
+  addEventListener('iipt-sound', e => { showSound(e.detail); sb.classList.remove('hintpulse'); toast(e.detail ? T('soundOn') : T('soundMutedHint')); });
+  sb.classList.add('hintpulse');
   sb.querySelector('.ic').textContent = localStorage.getItem('iipt-sound') === 'off' ? '✕' : '♪';
 
   // 開機畫面 / boot sequence (once per session)

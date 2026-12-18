@@ -197,19 +197,29 @@
       const t = ac.currentTime;
       pad.oscs.forEach((o, k) => o.frequency.setTargetAtTime(CHORDS[chordIx][k], t, 1.2));
     }
+    // 每次使用者操作都嘗試喚醒音訊（Safari 只接受 click / touchend / keydown 等事件）
+    // Try to unlock audio on every user gesture; Safari only accepts some event types
     function first(e) {
-      if (started || (e && e.target && e.target.closest && e.target.closest('#soundBtn'))) return; started = true; init();
-      if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length], .9, 'triangle', .35, n * .09)); }
+      if (e && e.target && e.target.closest && e.target.closest('#soundBtn')) return;
+      init();
+      if (ac.state === 'suspended') ac.resume();
+      if (started) return;
+      started = true;
+      // 播一個無聲的短音，讓 iOS / Safari 解鎖 / silent blip unlocks iOS & Safari
+      const b = ac.createBuffer(1, 1, 22050), src = ac.createBufferSource(); src.buffer = b; src.connect(ac.destination); src.start(0);
+      if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length], .9, 'triangle', .35, n * .09 + .05)); }
       window.dispatchEvent(new CustomEvent('iipt-sound', { detail: on }));
     }
-    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, first, { once: false, passive: true }));
+    ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, first, { capture: true, passive: true }));
+    document.addEventListener('visibilitychange', () => { if (ac && !document.hidden && ac.state !== 'running' && started) ac.resume(); });
     return {
       set(v) {
-        on = v; localStorage.setItem('iipt-sound', v ? 'on' : 'off'); init(); started = true;
+        on = v; localStorage.setItem('iipt-sound', v ? 'on' : 'off'); init(); if (ac.state === 'suspended') ac.resume(); started = true;
         master.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, .05);
         if (v) tone(659.3, .4, 'triangle', .4);
       },
       get on() { return on; },
+      get state() { return ac ? ac.state : 'none'; },
       setChord(i) { setChord(i); },
       tick() { tone(pick() * 2, .1, 'square', .14); },
       blip() { tone(pick(), .6, 'triangle', .5); tone(pick() * 2, .4, 'sine', .25, .05); },

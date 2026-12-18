@@ -231,3 +231,6 @@ nav a,.chip{white-space:nowrap}
 .d-desc [lang=en] p,html[lang=en] .d-desc p,html[lang=en] .sub,p .en2[lang=en],.sub .en2[lang=en]{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto}
 p .en2[lang=en],.sub .en2[lang=en]{display:block}
 .d-desc p,.sub{text-align:justify}
+
+#soundBtn.hintpulse{animation:sndpulse 1.4s infinite}
+@keyframes sndpulse{50%{border-color:var(--c1);box-shadow:0 0 14px var(--c1)}}
