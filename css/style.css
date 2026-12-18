@@ -214,3 +214,6 @@ p .en2,.sub .en2{font-size:.92em;margin-top:.5em}
 .trailer{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 60px rgba(63,255,210,.12);max-width:1200px}
 .trailer iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
 .trailer{margin-top:28px}
+nav a,.chip{white-space:nowrap}
+@media (max-width:1300px){nav a .en2{display:none}}
+@media (max-width:1060px){.brand-t small{display:none}}
