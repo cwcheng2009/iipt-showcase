@@ -12,8 +12,8 @@
   const L = o => (o && typeof o === 'object') ? (o[lang === 'en' ? 'en' : 'zh'] ?? o.zh ?? o.en) : (o ?? '');
   const other = () => lang === 'en' ? 'zh' : 'en';
   // 中英對照：中文在上、英文在下 / bilingual: Chinese first, English under it
-  const TB = (k, vars) => lang === 'both' ? `${tl('zh', k, vars)}<span class="en2">${tl('en', k, vars)}</span>` : T(k, vars);
-  const LB = o => { if (lang !== 'both' || !o || typeof o !== 'object' || o.zh === o.en) return esc(L(o)); return `${esc(o.zh)}<span class="en2">${esc(o.en)}</span>`; };
+  const TB = (k, vars) => lang === 'both' ? `${tl('zh', k, vars)}<span class="en2" lang="en">${tl('en', k, vars)}</span>` : T(k, vars);
+  const LB = o => { if (lang !== 'both' || !o || typeof o !== 'object' || o.zh === o.en) return esc(L(o)); return `${esc(o.zh)}<span class="en2" lang="en">${esc(o.en)}</span>`; };
   const altTitle = w => lang === 'both' ? '' : esc(w.title[other()]);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const paras = s => esc(s).split(/\n\s*\n/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
@@ -85,7 +85,7 @@
 
     <section id="works">
       <div class="kicker">01 / ${TB('works')}</div>
-      <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${String(d.works.length).padStart(2, '0')}</span>${lang === 'both' ? `<span class="en2">${I18N.en.works}</span>` : ''}</h2>
+      <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${String(d.works.length).padStart(2, '0')}</span>${lang === 'both' ? `<span class="en2" lang="en">${I18N.en.works}</span>` : ''}</h2>
       <p class="sub">${TB('worksSub')}</p>
       ${d.promo ? `<div id="trailer" class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${d.promo.youtube}?rel=0&playsinline=1" title="${esc(T('trailerK'))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>
       <div class="kicker" style="margin-top:10px">▶ ${TB('trailerK')}</div>` : ''}
@@ -100,7 +100,7 @@
           <span class="no">G${String(w.group).padStart(2, '0')}</span>
           <span class="sig"><i></i><i></i><i></i><i></i></span>
           <div class="body">
-            <h3><span class="t">${esc(L(w.title))}</span>${lang === 'both' && w.title.zh !== w.title.en ? `<span class="en2">${esc(w.title.en)}</span>` : ''}</h3>
+            <h3><span class="t">${esc(L(w.title))}</span>${lang === 'both' && w.title.zh !== w.title.en ? `<span class="en2" lang="en">${esc(w.title.en)}</span>` : ''}</h3>
             <div class="alt">${altTitle(w)}</div>
             <div class="who">${w.members.map(m => LB((m))).join(' · ')}</div>
             <div class="tags">${w.tags.map(t => `<span class="tag">${LB((d.tags[t]))}</span>`).join('')}</div>
@@ -112,7 +112,7 @@
 
     <section id="artists" class="reveal">
       <div class="kicker">${TB('artistsK')}</div>
-      <h2 class="sec">${T('artistsH')}${lang === 'both' ? `<span class="en2">${I18N.en.artistsH}</span>` : ''}</h2>
+      <h2 class="sec">${T('artistsH')}${lang === 'both' ? `<span class="en2" lang="en">${I18N.en.artistsH}</span>` : ''}</h2>
       <p class="sub">${TB('artistsSub', { n: artists })}</p>
       <div class="roster">
         ${d.works.map(w => `<a class="ros" href="#/${d.year}/${w.id}" style="--accent:${w.color}">
@@ -321,7 +321,7 @@
   const showSound = on => { sb.setAttribute('aria-pressed', on); sb.querySelector('.ic').textContent = on ? '♪' : '✕'; };
   sb.addEventListener('click', e => { e.stopPropagation(); const on = !FX.SFX.on; FX.SFX.set(on); showSound(on); toast(on ? T('soundOn') : T('soundOff')); });
   addEventListener('iipt-sound', e => showSound(e.detail));
-  showSound(false);
+  sb.querySelector('.ic').textContent = localStorage.getItem('iipt-sound') === 'off' ? '✕' : '♪';
 
   // 開機畫面 / boot sequence (once per session)
   function boot() {

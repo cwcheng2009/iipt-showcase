@@ -227,3 +227,7 @@ nav a,.chip{white-space:nowrap}
 .poster figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;font-size:14px}
 .poster .en2{display:inline;margin-left:.4em;font-size:.9em}
 .poster .dl{font-family:var(--mono);font-size:12px;color:var(--c1);text-decoration:none;white-space:nowrap}
+/* 英文段落左右對齊 / justify English paragraphs */
+.d-desc [lang=en] p,html[lang=en] .d-desc p,html[lang=en] .sub,p .en2[lang=en],.sub .en2[lang=en]{text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto}
+p .en2[lang=en],.sub .en2[lang=en]{display:block}
+.d-desc p,.sub{text-align:justify}
