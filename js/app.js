@@ -71,11 +71,6 @@
       <div class="hint">${TB('scrollHint')}</div>
     </section>
 
-    ${d.promo ? `<section id="trailer" class="reveal">
-      <div class="kicker">${TB('trailerK')}</div>
-      <div class="trailer"><video src="${d.promo.src}" poster="${d.promo.poster}" controls playsinline preload="metadata"></video></div>
-    </section>` : ''}
-
     <section id="about" class="reveal">
       <div class="kicker">00 / ${TB('about')}</div>
       <h2 class="sec">${LB((d.theme))}</h2>
@@ -92,6 +87,8 @@
       <div class="kicker">01 / ${TB('works')}</div>
       <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${String(d.works.length).padStart(2, '0')}</span>${lang === 'both' ? `<span class="en2">${I18N.en.works}</span>` : ''}</h2>
       <p class="sub">${TB('worksSub')}</p>
+      ${d.promo ? `<div id="trailer" class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${d.promo.youtube}?rel=0&playsinline=1" title="${esc(T('trailerK'))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe></div>
+      <div class="kicker" style="margin-top:10px">▶ ${TB('trailerK')}</div>` : ''}
       <div class="filters">
         <button data-f="all" class="${filter === 'all' ? 'on' : ''}">${TB('all')}</button>
         ${tagKeys.map(k => `<button data-f="${k}" class="${filter === k ? 'on' : ''}">${LB((d.tags[k]))}</button>`).join('')}

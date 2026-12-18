@@ -212,5 +212,5 @@ p .en2,.sub .en2{font-size:.92em;margin-top:.5em}
 @media (max-width:760px){.ros{grid-template-columns:50px 1fr}.rn{grid-column:1/-1}}
 
 .trailer{margin-top:18px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#000;box-shadow:0 0 60px rgba(63,255,210,.12);max-width:1200px}
-.trailer video{display:block;width:100%;aspect-ratio:16/9;background:#000}
-#trailer{padding-top:20px;padding-bottom:20px}
+.trailer iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
+.trailer{margin-top:28px}

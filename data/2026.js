@@ -10,7 +10,7 @@ IIPT.registerYear({
     zh: "八組學生以攝影機、聲音、手勢與實體裝置，把夜市、馬祖、祝福、記憶與陪伴轉譯為可以親身參與的互動體驗。沒有按鈕，也不需要說明書：舉起手、說出一句話，作品就會回應你。",
     en: "Eight student teams turn night markets, Matsu, blessings, memories and companionship into experiences you take part in, using cameras, voice, gestures and physical objects. No buttons, no manuals: raise a hand or say a word, and the work answers back."
   },
-  promo: { src: "assets/2026/promo.mp4", poster: "assets/2026/promo.jpg" },
+  promo: { youtube: "IDbF3CWiF2M" },
   event: {
     start: "2026-12-22T13:10:00+08:00",
     end: "2026-12-22T14:30:00+08:00",
