@@ -11,6 +11,10 @@ IIPT.registerYear({
     en: "Eight student teams turn night markets, Matsu, blessings, memories and companionship into experiences you take part in, using cameras, voice, gestures and physical objects. No buttons, no manuals: raise a hand or say a word, and the work answers back."
   },
   promo: { youtube: "IDbF3CWiF2M" },
+  posters: [
+    { src: "assets/2026/poster-zh.jpg", label: { zh: "中文海報", en: "Chinese poster" } },
+    { src: "assets/2026/poster-en.jpg", label: { zh: "英文海報", en: "English poster" } }
+  ],
   event: {
     start: "2026-12-22T13:10:00+08:00",
     end: "2026-12-22T14:30:00+08:00",

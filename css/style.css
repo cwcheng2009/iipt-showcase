@@ -217,3 +217,13 @@ p .en2,.sub .en2{font-size:.92em;margin-top:.5em}
 nav a,.chip{white-space:nowrap}
 @media (max-width:1300px){nav a .en2{display:none}}
 @media (max-width:1060px){.brand-t small{display:none}}
+
+/* 海報 / posters */
+.posters{display:grid;grid-template-columns:repeat(2,minmax(0,420px));gap:28px;margin-top:18px;perspective:1000px}
+@media (max-width:700px){.posters{grid-template-columns:1fr 1fr;gap:12px}}
+.poster{margin:0}
+.poster img{display:block;width:100%;border-radius:10px;border:1px solid var(--line);transition:transform .4s,box-shadow .4s}
+.poster a:hover img{transform:translateY(-6px) rotateX(4deg);box-shadow:0 20px 60px rgba(160,100,255,.35)}
+.poster figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;font-size:14px}
+.poster .en2{display:inline;margin-left:.4em;font-size:.9em}
+.poster .dl{font-family:var(--mono);font-size:12px;color:var(--c1);text-decoration:none;white-space:nowrap}

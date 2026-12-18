@@ -138,6 +138,10 @@
         </div>
         <div class="panel"><div class="radar"><b>NTUT<br>光華館 400</b></div></div>
       </div>
+      ${d.posters ? `<div class="kicker" style="margin-top:50px">${TB('postersK')}</div>
+      <div class="posters">${(lang === 'en' ? [...d.posters].reverse() : d.posters).map(p => `<figure class="poster">
+        <a href="${p.src}" target="_blank" rel="noopener"><img src="${p.src}" alt="${esc(L(p.label))}" loading="lazy"></a>
+        <figcaption><span>${LB(p.label)}</span><a href="${p.src}" download class="dl">↓ ${TB('download')}</a></figcaption></figure>`).join('')}</div>` : ''}
     </section>
 
     ${archiveBlock()}`;
