@@ -133,7 +133,7 @@
   // 音效：第一次點擊或按鍵後自動開啟（瀏覽器規定），可用右上角按鈕靜音
   // Sound: starts on the first click/key (browser rule); the top-right button mutes it
   const SFX = (() => {
-    let ac = null, master = null, pad = null, on = localStorage.getItem('iipt-sound') !== 'off', started = false;
+    let ac = null, master = null, idle = null, pad = null, on = localStorage.getItem('iipt-sound') !== 'off', started = false;
     const scale = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880];
     function init() {
       if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
@@ -144,7 +144,8 @@
       // 簡單回聲 / simple echo
       const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
       dl.delayTime.value = .28; fb.gain.value = .32; wet.gain.value = .35;
-      master.connect(comp); comp.connect(out).connect(ac.destination);
+      idle = ac.createGain(); idle.gain.value = 1;
+      master.connect(idle).connect(comp); comp.connect(out).connect(ac.destination);
       master.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(comp);
       // 環境長音：C 大調和弦的持續音墊，緩慢呼吸；濾波器跟著游標改變音色
       // Ambient drone: a sustained C-major pad that slowly breathes; its filter follows the pointer
@@ -210,6 +211,19 @@
       if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length], .9, 'triangle', .35, n * .09 + .05)); }
       window.dispatchEvent(new CustomEvent('iipt-sound', { detail: on }));
     }
+    // 閒置淡出：一分鐘沒有操作，聲音慢慢淡出；一動就淡入
+    // Idle fade: after a minute with no input the sound fades out, and fades back in on any input
+    const IDLE_MS = 60000;
+    let lastAct = Date.now(), faded = false;
+    function activity() {
+      lastAct = Date.now();
+      if (faded && idle) { faded = false; idle.gain.cancelScheduledValues(ac.currentTime); idle.gain.setTargetAtTime(1, ac.currentTime, .5); }
+    }
+    setInterval(() => {
+      if (!idle || faded || Date.now() - lastAct < IDLE_MS) return;
+      faded = true; idle.gain.cancelScheduledValues(ac.currentTime); idle.gain.setTargetAtTime(0, ac.currentTime, 1.5);
+    }, 1000);
+    ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => addEventListener(ev, activity, { passive: true }));
     ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, first, { capture: true, passive: true }));
     document.addEventListener('visibilitychange', () => { if (ac && !document.hidden && ac.state !== 'running' && started) ac.resume(); });
     return {
@@ -226,6 +240,7 @@
       chord() { const r = (Math.random() * 5) | 0; [0, 2, 4].forEach((k, n) => tone(scale[r + k], 1.1, 'triangle', .32, n * .07)); },
       // 游標位置控制環境音音色 / pointer shapes the ambient tone
       steer(x, y, speed) {
+        activity();
         if (!pad || !on) return;
         const t = ac.currentTime;
         pad.f.frequency.setTargetAtTime(500 + x * 2800, t, .15);
