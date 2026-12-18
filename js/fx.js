@@ -146,13 +146,32 @@
       dl.delayTime.value = .28; fb.gain.value = .32; wet.gain.value = .35;
       master.connect(comp); comp.connect(out).connect(ac.destination);
       master.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(comp);
-      // 環境音：兩個低頻聲音經過濾波器，隨游標改變 / ambient pad that follows the pointer
-      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 6;
+      // 環境長音：C 大調和弦的持續音墊，緩慢呼吸；濾波器跟著游標改變音色
+      // Ambient drone: a sustained C-major pad that slowly breathes; its filter follows the pointer
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 4;
       const g = ac.createGain(); g.gain.value = 0;
-      [65.4, 98, 130.8 * 1.005].forEach(fr => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(); });
+      const voices = [[65.41, 'sine', .9], [98, 'sawtooth', .35], [98.4, 'sawtooth', .35], [130.81, 'sawtooth', .3], [131.3, 'sawtooth', .3],
+        [164.81, 'triangle', .5], [196, 'triangle', .45], [261.63, 'triangle', .25]];
+      voices.forEach(([fr, type, lv]) => {
+        const o = ac.createOscillator(), vg = ac.createGain(); o.type = type; o.frequency.value = fr; vg.gain.value = lv;
+        o.connect(vg).connect(f); o.start();
+      });
+      // 緩慢呼吸的 LFO / slow LFO on the filter and volume
+      const lfo = ac.createOscillator(), lfoAmt = ac.createGain(); lfo.frequency.value = .07; lfoAmt.gain.value = 450;
+      lfo.connect(lfoAmt).connect(f.frequency); lfo.start();
+      const trem = ac.createOscillator(), tremAmt = ac.createGain(); trem.frequency.value = .11; tremAmt.gain.value = .04;
+      trem.connect(tremAmt).connect(g.gain); trem.start();
+      // 高頻閃爍層 / high shimmer layer
+      const sh = ac.createGain(); sh.gain.value = .05;
+      [1046.5, 1568, 2093].forEach((fr, k) => {
+        const o = ac.createOscillator(), a = ac.createGain(), m = ac.createOscillator(), ma = ac.createGain();
+        o.frequency.value = fr; a.gain.value = 0; m.frequency.value = .13 + k * .07; ma.gain.value = .5;
+        m.connect(ma).connect(a.gain); o.connect(a).connect(sh); o.start(); m.start();
+      });
+      sh.connect(master);
       f.connect(g).connect(master);
-      g.gain.linearRampToValueAtTime(.14, ac.currentTime + 2);
-      pad = { f, g };
+      g.gain.linearRampToValueAtTime(.2, ac.currentTime + 2);
+      pad = { f, g, sh };
     }
     function tone(fr, d, type = 'sine', vol = .3, when = 0) {
       if (!on || !ac) return;
@@ -182,9 +201,10 @@
       steer(x, y, speed) {
         if (!pad || !on) return;
         const t = ac.currentTime;
-        pad.f.frequency.setTargetAtTime(200 + x * 2600, t, .15);
+        pad.f.frequency.setTargetAtTime(500 + x * 2800, t, .15);
         pad.f.Q.setTargetAtTime(2 + (1 - y) * 12, t, .2);
-        pad.g.gain.setTargetAtTime(.12 + Math.min(.2, speed * .01), t, .1);
+        pad.g.gain.setTargetAtTime(.2 + Math.min(.15, speed * .008), t, .3);
+        pad.sh.gain.setTargetAtTime(.04 + (1 - y) * .08, t, .3);
       }
     };
   })();
