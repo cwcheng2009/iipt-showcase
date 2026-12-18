@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
@@ -52,15 +52,16 @@
   <p><span data-i18n="footer">國立臺北科技大學・互動裝置與表演科技課程</span> · <span id="yearNow"></span></p>
 </footer>
 
-<script src="js/i18n.js?v=8"></script>
-<script src="data/years.js"></script>
+<script src="js/i18n.js?v=9"></script>
+<script>window.IIPT_V = "9"; /* 改資料後把數字加一，避免瀏覽器讀到舊檔 / bump after editing data */</script>
+<script src="data/years.js?v=9"></script>
 <script>
   // 依年份清單載入資料 / load each year's data file
   window.IIPT = { years: {}, registerYear(d) { this.years[d.year] = d; } };
-  for (const y of window.IIPT_YEARS) document.write('<script src="data/' + y + '.js"><\/script>');
+  for (const y of window.IIPT_YEARS) document.write('<script src="data/' + y + '.js?v=' + window.IIPT_V + '"><\/script>');
 </script>
-<script src="js/fx.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
-<script type="module" src="js/gesture.js?v=8"></script>
+<script src="js/fx.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
+<script type="module" src="js/gesture.js?v=9"></script>
 </body>
 </html>
