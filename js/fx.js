@@ -146,7 +146,7 @@
       dl.delayTime.value = .28; fb.gain.value = .32; wet.gain.value = .35;
       idle = ac.createGain(); idle.gain.value = 1;
       master.connect(idle).connect(comp); comp.connect(out).connect(ac.destination);
-      master.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(comp);
+      idle.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(comp); // 回聲也經過閒置淡出 / echo also goes through the idle fade
       // 環境長音：C 大調和弦的持續音墊，緩慢呼吸；濾波器跟著游標改變音色
       // Ambient drone: a sustained C-major pad that slowly breathes; its filter follows the pointer
       const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 4;
@@ -213,9 +213,12 @@
     }
     // 閒置淡出：30 秒沒有操作，聲音慢慢淡出；一動就淡入
     // Idle fade: after 30 s with no input the sound fades out, and fades back in on any input
-    const IDLE_MS = 30000;
+    const IDLE_MS = (+new URLSearchParams(location.search).get('idle') || 30) * 1000; // ?idle=秒數 可測試 / ?idle=seconds for testing
     let lastAct = Date.now(), faded = false;
-    function activity() {
+    let lx = -1, ly = -1;
+    function activity(e) {
+      // 忽略極小的游標抖動 / ignore tiny pointer jitter
+      if (e && e.type === 'pointermove') { if (Math.abs(e.clientX - lx) + Math.abs(e.clientY - ly) < 3) return; lx = e.clientX; ly = e.clientY; }
       lastAct = Date.now();
       if (faded && idle) { faded = false; idle.gain.cancelScheduledValues(ac.currentTime); idle.gain.setTargetAtTime(1, ac.currentTime, .5); }
     }
@@ -234,13 +237,14 @@
       },
       get on() { return on; },
       get state() { return ac ? ac.state : 'none'; },
+      get faded() { return faded; },
       setChord(i) { setChord(i); },
       tick() { tone(pick() * 2, .1, 'square', .14); },
       blip() { tone(pick(), .6, 'triangle', .5); tone(pick() * 2, .4, 'sine', .25, .05); },
       chord() { const r = (Math.random() * 5) | 0; [0, 2, 4].forEach((k, n) => tone(scale[r + k], 1.1, 'triangle', .32, n * .07)); },
       // 游標位置控制環境音音色 / pointer shapes the ambient tone
       steer(x, y, speed) {
-        activity();
+        if (ptr.hand) activity();
         if (!pad || !on) return;
         const t = ac.currentTime;
         pad.f.frequency.setTargetAtTime(500 + x * 2800, t, .15);
