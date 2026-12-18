@@ -138,22 +138,23 @@
     function init() {
       if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
       ac = new (window.AudioContext || window.webkitAudioContext)();
-      master = ac.createGain(); master.gain.value = on ? .9 : 0;
-      const comp = ac.createDynamicsCompressor();
+      master = ac.createGain(); master.gain.value = on ? 1 : 0;
+      const comp = ac.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 8; comp.attack.value = .003; comp.release.value = .2;
+      const out = ac.createGain(); out.gain.value = 2.2; // 壓縮後放大音量 / make-up gain after the compressor
       // 簡單回聲 / simple echo
       const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
       dl.delayTime.value = .28; fb.gain.value = .32; wet.gain.value = .35;
-      master.connect(comp).connect(ac.destination);
+      master.connect(comp); comp.connect(out).connect(ac.destination);
       master.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(comp);
       // 環境音：兩個低頻聲音經過濾波器，隨游標改變 / ambient pad that follows the pointer
       const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 6;
       const g = ac.createGain(); g.gain.value = 0;
       [65.4, 98, 130.8 * 1.005].forEach(fr => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(); });
       f.connect(g).connect(master);
-      g.gain.linearRampToValueAtTime(.05, ac.currentTime + 2.5);
+      g.gain.linearRampToValueAtTime(.14, ac.currentTime + 2);
       pad = { f, g };
     }
-    function tone(fr, d, type = 'sine', vol = .12, when = 0) {
+    function tone(fr, d, type = 'sine', vol = .3, when = 0) {
       if (!on || !ac) return;
       const t = ac.currentTime + when, o = ac.createOscillator(), v = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(fr, t);
@@ -163,27 +164,27 @@
     const pick = () => scale[(Math.random() * scale.length) | 0];
     function first(e) {
       if (started || (e && e.target && e.target.closest && e.target.closest('#soundBtn'))) return; started = true; init();
-      if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length] , .9, 'triangle', .1, n * .09)); }
+      if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length], .9, 'triangle', .35, n * .09)); }
       window.dispatchEvent(new CustomEvent('iipt-sound', { detail: on }));
     }
     ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, first, { once: false, passive: true }));
     return {
       set(v) {
         on = v; localStorage.setItem('iipt-sound', v ? 'on' : 'off'); init(); started = true;
-        master.gain.setTargetAtTime(v ? .9 : 0, ac.currentTime, .05);
-        if (v) tone(659.3, .4, 'triangle', .12);
+        master.gain.setTargetAtTime(v ? 1 : 0, ac.currentTime, .05);
+        if (v) tone(659.3, .4, 'triangle', .4);
       },
       get on() { return on; },
-      tick() { tone(pick() * 2, .09, 'square', .035); },
-      blip() { tone(pick(), .6, 'triangle', .16); tone(pick() * 2, .4, 'sine', .06, .05); },
-      chord() { const r = (Math.random() * 5) | 0; [0, 2, 4].forEach((k, n) => tone(scale[r + k], 1.1, 'sine', .09, n * .07)); },
+      tick() { tone(pick() * 2, .1, 'square', .14); },
+      blip() { tone(pick(), .6, 'triangle', .5); tone(pick() * 2, .4, 'sine', .25, .05); },
+      chord() { const r = (Math.random() * 5) | 0; [0, 2, 4].forEach((k, n) => tone(scale[r + k], 1.1, 'triangle', .32, n * .07)); },
       // 游標位置控制環境音音色 / pointer shapes the ambient tone
       steer(x, y, speed) {
         if (!pad || !on) return;
         const t = ac.currentTime;
         pad.f.frequency.setTargetAtTime(200 + x * 2600, t, .15);
         pad.f.Q.setTargetAtTime(2 + (1 - y) * 12, t, .2);
-        pad.g.gain.setTargetAtTime(.04 + Math.min(.08, speed * .004), t, .1);
+        pad.g.gain.setTargetAtTime(.12 + Math.min(.2, speed * .01), t, .1);
       }
     };
   })();
