@@ -317,9 +317,11 @@
     lang = { both: 'zh', zh: 'en', en: 'both' }[lang]; localStorage.setItem('iipt-lang2', lang); applyStatic();
     const y = window.scrollY; cur = null; route(); window.scrollTo(0, y);
   });
-  document.getElementById('soundBtn').addEventListener('click', e => {
-    const on = !FX.SFX.on; FX.SFX.set(on); e.currentTarget.setAttribute('aria-pressed', on);
-  });
+  const sb = document.getElementById('soundBtn');
+  const showSound = on => { sb.setAttribute('aria-pressed', on); sb.querySelector('.ic').textContent = on ? '♪' : '✕'; };
+  sb.addEventListener('click', e => { e.stopPropagation(); const on = !FX.SFX.on; FX.SFX.set(on); showSound(on); toast(on ? T('soundOn') : T('soundOff')); });
+  addEventListener('iipt-sound', e => showSound(e.detail));
+  showSound(false);
 
   // 開機畫面 / boot sequence (once per session)
   function boot() {

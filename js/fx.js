@@ -119,6 +119,7 @@
     const hot = el && el.closest('a,button,.card,[data-sfx]');
     cur.classList.toggle('hot', !!hot);
     if (hot && hot !== lastHot) { SFX.tick(); }
+    SFX.steer(x / W, y / H, Math.hypot(ptr.vx, ptr.vy));
     lastHot = hot;
   }
   let lastHot = null;
@@ -129,24 +130,61 @@
   addEventListener('pointerleave', () => { ptr.active = false; });
   addEventListener('resize', resize);
 
-  // 音效（預設關閉）/ sound, off by default
+  // 音效：第一次點擊或按鍵後自動開啟（瀏覽器規定），可用右上角按鈕靜音
+  // Sound: starts on the first click/key (browser rule); the top-right button mutes it
   const SFX = (() => {
-    let ac = null, on = false;
-    function tone(f, d, type = 'sine', g = .05) {
-      if (!on) return;
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      const o = ac.createOscillator(), v = ac.createGain();
-      o.type = type; o.frequency.value = f;
-      v.gain.setValueAtTime(g, ac.currentTime); v.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + d);
-      o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
+    let ac = null, master = null, pad = null, on = localStorage.getItem('iipt-sound') !== 'off', started = false;
+    const scale = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880];
+    function init() {
+      if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = on ? .9 : 0;
+      const comp = ac.createDynamicsCompressor();
+      // 簡單回聲 / simple echo
+      const dl = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
+      dl.delayTime.value = .28; fb.gain.value = .32; wet.gain.value = .35;
+      master.connect(comp).connect(ac.destination);
+      master.connect(dl); dl.connect(fb).connect(dl); dl.connect(wet).connect(comp);
+      // 環境音：兩個低頻聲音經過濾波器，隨游標改變 / ambient pad that follows the pointer
+      const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 600; f.Q.value = 6;
+      const g = ac.createGain(); g.gain.value = 0;
+      [65.4, 98, 130.8 * 1.005].forEach(fr => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(); });
+      f.connect(g).connect(master);
+      g.gain.linearRampToValueAtTime(.05, ac.currentTime + 2.5);
+      pad = { f, g };
     }
-    const scale = [261.6, 311.1, 349.2, 392, 466.2, 523.3, 622.3, 698.5];
+    function tone(fr, d, type = 'sine', vol = .12, when = 0) {
+      if (!on || !ac) return;
+      const t = ac.currentTime + when, o = ac.createOscillator(), v = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(fr, t);
+      v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(vol, t + .01); v.gain.exponentialRampToValueAtTime(.0001, t + d);
+      o.connect(v).connect(master); o.start(t); o.stop(t + d + .05);
+    }
+    const pick = () => scale[(Math.random() * scale.length) | 0];
+    function first(e) {
+      if (started || (e && e.target && e.target.closest && e.target.closest('#soundBtn'))) return; started = true; init();
+      if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length] , .9, 'triangle', .1, n * .09)); }
+      window.dispatchEvent(new CustomEvent('iipt-sound', { detail: on }));
+    }
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, first, { once: false, passive: true }));
     return {
-      set(v) { on = v; if (v) tone(523.3, .25, 'triangle', .06); },
+      set(v) {
+        on = v; localStorage.setItem('iipt-sound', v ? 'on' : 'off'); init(); started = true;
+        master.gain.setTargetAtTime(v ? .9 : 0, ac.currentTime, .05);
+        if (v) tone(659.3, .4, 'triangle', .12);
+      },
       get on() { return on; },
-      tick() { tone(scale[(Math.random() * scale.length) | 0] * 2, .08, 'square', .015); },
-      blip() { tone(scale[(Math.random() * scale.length) | 0], .4, 'triangle', .05); },
-      chord() { [0, 2, 4].forEach((i, k) => setTimeout(() => tone(scale[i], .6, 'sine', .04), k * 70)); }
+      tick() { tone(pick() * 2, .09, 'square', .035); },
+      blip() { tone(pick(), .6, 'triangle', .16); tone(pick() * 2, .4, 'sine', .06, .05); },
+      chord() { const r = (Math.random() * 5) | 0; [0, 2, 4].forEach((k, n) => tone(scale[r + k], 1.1, 'sine', .09, n * .07)); },
+      // 游標位置控制環境音音色 / pointer shapes the ambient tone
+      steer(x, y, speed) {
+        if (!pad || !on) return;
+        const t = ac.currentTime;
+        pad.f.frequency.setTargetAtTime(200 + x * 2600, t, .15);
+        pad.f.Q.setTargetAtTime(2 + (1 - y) * 12, t, .2);
+        pad.g.gain.setTargetAtTime(.04 + Math.min(.08, speed * .004), t, .1);
+      }
     };
   })();
 
