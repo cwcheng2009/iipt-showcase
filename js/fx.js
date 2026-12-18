@@ -211,9 +211,9 @@
       if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length], .9, 'triangle', .35, n * .09 + .05)); }
       window.dispatchEvent(new CustomEvent('iipt-sound', { detail: on }));
     }
-    // 閒置淡出：一分鐘沒有操作，聲音慢慢淡出；一動就淡入
-    // Idle fade: after a minute with no input the sound fades out, and fades back in on any input
-    const IDLE_MS = 60000;
+    // 閒置淡出：30 秒沒有操作，聲音慢慢淡出；一動就淡入
+    // Idle fade: after 30 s with no input the sound fades out, and fades back in on any input
+    const IDLE_MS = 30000;
     let lastAct = Date.now(), faded = false;
     function activity() {
       lastAct = Date.now();
