@@ -289,7 +289,7 @@
       detail.innerHTML = workPage(d, work); detail.hidden = false; detail.scrollTop = 0;
       document.body.style.overflow = 'hidden';
       detail.querySelectorAll('.scr').forEach(scramble);
-      FX.setTint(work.color); FX.burst(innerWidth / 2, innerHeight / 2, work.color); FX.SFX.chord();
+      FX.setTint(work.color); FX.burst(innerWidth / 2, innerHeight / 2, work.color); FX.SFX.setChord(work.group - 1); FX.SFX.chord();
       document.title = `${L(work.title)} | ${T('course')} ${d.year}`;
       const hero = document.getElementById('dHero'), img = hero.querySelector('img');
       hero.addEventListener('pointermove', e => { const r = hero.getBoundingClientRect(); img.style.transform = `translate(${((e.clientX - r.left) / r.width - .5) * -3}%,${((e.clientY - r.top) / r.height - .5) * -3}%) scale(1.02)`; });

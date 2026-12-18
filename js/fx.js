@@ -152,17 +152,17 @@
       const g = ac.createGain(); g.gain.value = 0;
       const voices = [[65.41, 'sine', .9], [98, 'sawtooth', .35], [98.4, 'sawtooth', .35], [130.81, 'sawtooth', .3], [131.3, 'sawtooth', .3],
         [164.81, 'triangle', .5], [196, 'triangle', .45], [261.63, 'triangle', .25]];
-      voices.forEach(([fr, type, lv]) => {
+      const oscs = voices.map(([fr, type, lv]) => {
         const o = ac.createOscillator(), vg = ac.createGain(); o.type = type; o.frequency.value = fr; vg.gain.value = lv;
-        o.connect(vg).connect(f); o.start();
+        o.connect(vg).connect(f); o.start(); return o;
       });
       // 緩慢呼吸的 LFO / slow LFO on the filter and volume
       const lfo = ac.createOscillator(), lfoAmt = ac.createGain(); lfo.frequency.value = .07; lfoAmt.gain.value = 450;
       lfo.connect(lfoAmt).connect(f.frequency); lfo.start();
-      const trem = ac.createOscillator(), tremAmt = ac.createGain(); trem.frequency.value = .11; tremAmt.gain.value = .04;
+      const trem = ac.createOscillator(), tremAmt = ac.createGain(); trem.frequency.value = .11; tremAmt.gain.value = .025;
       trem.connect(tremAmt).connect(g.gain); trem.start();
       // 高頻閃爍層 / high shimmer layer
-      const sh = ac.createGain(); sh.gain.value = .05;
+      const sh = ac.createGain(); sh.gain.value = .03;
       [1046.5, 1568, 2093].forEach((fr, k) => {
         const o = ac.createOscillator(), a = ac.createGain(), m = ac.createOscillator(), ma = ac.createGain();
         o.frequency.value = fr; a.gain.value = 0; m.frequency.value = .13 + k * .07; ma.gain.value = .5;
@@ -170,8 +170,10 @@
       });
       sh.connect(master);
       f.connect(g).connect(master);
-      g.gain.linearRampToValueAtTime(.2, ac.currentTime + 2);
-      pad = { f, g, sh };
+      g.gain.linearRampToValueAtTime(.11, ac.currentTime + 2);
+      pad = { f, g, sh, oscs };
+      // 和弦每 9 秒緩慢滑到下一個 / glide to the next chord every 9 s
+      setInterval(() => setChord(chordIx + 1), 9000);
     }
     function tone(fr, d, type = 'sine', vol = .3, when = 0) {
       if (!on || !ac) return;
@@ -181,6 +183,20 @@
       o.connect(v).connect(master); o.start(t); o.stop(t + d + .05);
     }
     const pick = () => scale[(Math.random() * scale.length) | 0];
+    // 長音和弦進行 C → Am → F → G（與互動短音同調）/ drone progression, same key as the short tones
+    const CHORDS = [
+      [65.41, 98, 98.4, 130.81, 131.3, 164.81, 196, 246.94],
+      [55, 82.41, 82.7, 110, 110.4, 130.81, 164.81, 196],
+      [87.31, 130.81, 131.2, 174.61, 175.1, 220, 261.63, 329.63],
+      [98, 146.83, 147.3, 196, 196.6, 246.94, 293.66, 329.63]
+    ];
+    let chordIx = 0;
+    function setChord(i) {
+      chordIx = ((i % CHORDS.length) + CHORDS.length) % CHORDS.length;
+      if (!pad) return;
+      const t = ac.currentTime;
+      pad.oscs.forEach((o, k) => o.frequency.setTargetAtTime(CHORDS[chordIx][k], t, 1.2));
+    }
     function first(e) {
       if (started || (e && e.target && e.target.closest && e.target.closest('#soundBtn'))) return; started = true; init();
       if (on) { [0, 4, 7].forEach((k, n) => tone(scale[k % scale.length], .9, 'triangle', .35, n * .09)); }
@@ -194,6 +210,7 @@
         if (v) tone(659.3, .4, 'triangle', .4);
       },
       get on() { return on; },
+      setChord(i) { setChord(i); },
       tick() { tone(pick() * 2, .1, 'square', .14); },
       blip() { tone(pick(), .6, 'triangle', .5); tone(pick() * 2, .4, 'sine', .25, .05); },
       chord() { const r = (Math.random() * 5) | 0; [0, 2, 4].forEach((k, n) => tone(scale[r + k], 1.1, 'triangle', .32, n * .07)); },
@@ -203,8 +220,8 @@
         const t = ac.currentTime;
         pad.f.frequency.setTargetAtTime(500 + x * 2800, t, .15);
         pad.f.Q.setTargetAtTime(2 + (1 - y) * 12, t, .2);
-        pad.g.gain.setTargetAtTime(.2 + Math.min(.15, speed * .008), t, .3);
-        pad.sh.gain.setTargetAtTime(.04 + (1 - y) * .08, t, .3);
+        pad.g.gain.setTargetAtTime(.11 + Math.min(.08, speed * .005), t, .3);
+        pad.sh.gain.setTargetAtTime(.02 + (1 - y) * .05, t, .3);
       }
     };
   })();
