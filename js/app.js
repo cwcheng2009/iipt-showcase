@@ -11,7 +11,8 @@
   const BASE = JSON.parse(JSON.stringify(I18N));
   const app = document.getElementById('app');
   const detail = document.getElementById('detail');
-  let lang = localStorage.getItem('iipt-lang2') || 'both'; // both | zh | en
+  let pref = localStorage.getItem('iipt-lang2') || 'both'; // both | zh | en（使用者選擇 / user choice）
+  let lang = pref; // 實際顯示語言；單語課程固定 / effective language; fixed for single-language courses
   let filter = 'all', cdTimer = null, cur = null, ctx = null;
 
   const tl = (lg, k, vars) => { let s = (I18N[lg][k] ?? k); if (vars) for (const v in vars) s = s.replace('{' + v + '}', vars[v]); return s; };
@@ -21,9 +22,13 @@
   // 中英對照：中文在上、英文在下 / bilingual: Chinese first, English under it
   const TB = (k, vars) => lang === 'both' ? `${tl('zh', k, vars)}<span class="en2" lang="en">${tl('en', k, vars)}</span>` : T(k, vars);
   const LB = o => { if (lang !== 'both' || !o || typeof o !== 'object' || o.zh === o.en) return esc(L(o)); return `${esc(o.zh)}<span class="en2" lang="en">${esc(o.en)}</span>`; };
-  const altTitle = w => lang === 'both' ? '' : esc(w.title[other()]);
+  const altTitle = w => lang === 'both' || only(ctx && ctx.c) || w.title.zh === w.title.en ? '' : esc(w.title[other()]);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const paras = s => esc(s).split(/\n\s*\n/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
+  // 只有中文的課程 / courses shown in one language only (langs: ["zh"])
+  const only = c => !!(c && c.langs && c.langs.length === 1);
+  const LBx = (o, c) => only(c) ? esc(o[c.langs[0]] ?? o.zh) : LB(o);
+  const TBx = (k, c, vars) => only(c) ? tl(c.langs[0], k, vars) : TB(k, vars);
   const pad = n => String(n).padStart(2, '0');
   const toast = msg => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); };
   window.IIPT.toast = toast; window.IIPT.T = k => T(k);
@@ -89,16 +94,17 @@
       const base = `#/${ctx.c.id}/${ctx.d.year}`;
       nav.innerHTML = `<a href="${base}/works">${TB('navWorks')}</a><a href="${base}/artists">${TB('navArtists')}</a><a href="${base}/visit">${TB('navVisit')}</a><a href="${base}/archive">${TB('navArchive')}</a><a href="${base}/about">${TB('navAbout')}</a>` +
         (COURSES.length > 1 ? `<a href="#/" class="all">${TB('allCourses')}</a>` : '');
-      works = ctx.d.works;
+      works = ctx.d.works.map(w => [w, ctx.c]);
     } else {
-      nav.innerHTML = COURSES.map(c => `<a href="#/${c.id}">${LB(c.name)}</a>`).join('');
-      works = COURSES.flatMap(c => DB[c.id][c.years[0]].works);
+      nav.innerHTML = COURSES.map(c => `<a href="#/${c.id}">${LBx(c.name, c)}</a>`).join('');
+      works = COURSES.flatMap(c => DB[c.id][c.years[0]].works.map(w => [w, c]));
     }
-    const items = works.map(w => `<span>${esc(w.title.zh)}${w.title.zh !== w.title.en ? ' · ' + esc(w.title.en) : ''}</span><i>✦</i>`).join('');
+    const items = works.map(([w, c]) => `<span>${esc(w.title.zh)}${!only(c) && w.title.zh !== w.title.en ? ' · ' + esc(w.title.en) : ''}</span><i>✦</i>`).join('');
     document.getElementById('marquee').innerHTML = items + items;
   }
 
-  function status(d) {
+  function status(d, c) {
+    const TB = (k, v) => TBx(k, c, v);
     const now = new Date(), s = new Date(d.event.start), e = new Date(d.event.end);
     if (now >= e) return TB('ended');
     if (now >= s) return TB('live');
@@ -127,10 +133,10 @@
             <div class="cimg">${img ? `<img src="${img}" alt="${esc(L(c.name))}" loading="lazy">` : cover(d.works[0], 'h')}</div>
             <div class="cbody">
               <span class="kicker">${esc(c.short)} · ${d.year}</span>
-              <h3>${LB(c.name)}</h3>
-              <p class="when">${LB(d.event.dateText)}</p>
-              <p class="where">${LB(d.event.venue)}</p>
-              <div class="cfoot"><span class="tag">${TB('worksCount', { n: d.works.length })}</span><span class="cstat">${status(d)}</span><span class="go">→</span></div>
+              <h3>${LBx(c.name, c)}</h3>
+              <p class="when">${LBx(d.event.dateText, c)}</p>
+              <p class="where">${LBx(d.event.venue, c)}</p>
+              <div class="cfoot"><span class="tag">${TBx('worksCount', c, { n: d.works.length })}</span><span class="cstat">${status(d, c)}</span><span class="go">→</span></div>
             </div>
           </a>`;
         }).join('')}
@@ -152,7 +158,7 @@
     <section class="hero${d.heroImage ? ' has-art' : ''}" id="hero">
       ${d.heroImage ? `<div class="hero-art" aria-hidden="true"><img src="${d.heroImage}" alt=""></div>` : ''}
       <div class="kicker">${LB(d.edition)} · ${d.year} · ${LB(d.theme)}</div>
-      <h1><span class="scr">${T('course')}</span><span class="en">${T('courseEn')} — ${lang === 'both' ? I18N.zh.showcase + ' ' + I18N.en.showcase : T('showcase')}</span></h1>
+      <h1><span class="scr">${T('course')}</span><span class="en">${only(c) ? T('showcase') : `${T('courseEn')} — ${lang === 'both' ? I18N.zh.showcase + ' ' + I18N.en.showcase : T('showcase')}`}</span></h1>
       <div class="meta">
         <div><b>${TB('when')}</b>${LB(ev.dateText)}</div>
         <div><b>${TB('where')}</b>${LB(ev.venue)}</div>
@@ -253,7 +259,7 @@
         <div class="yearcard soon"><b>${next}</b><span>coming soon</span></div>
       </div>
       ${others.length ? `<div class="kicker" style="margin-top:50px">${TB('otherCourses')}</div>
-      <div class="years">${others.map(o => `<a class="yearcard" href="#/${o.id}" style="--c1:${o.theme.c1}"><b style="font-size:28px;color:${o.theme.c1}">${esc(o.short)}</b><span>${LB(o.name)}</span></a>`).join('')}
+      <div class="years">${others.map(o => `<a class="yearcard" href="#/${o.id}" style="--c1:${o.theme.c1}"><b style="font-size:28px;color:${o.theme.c1}">${esc(o.short)}</b><span>${LBx(o.name, o)}</span></a>`).join('')}
         <a class="yearcard" href="#/"><b style="font-size:28px">☰</b><span>${TB('allCourses')}</span></a></div>` : ''}
     </section>`;
   }
@@ -401,6 +407,8 @@
     const work = r.d && r.d.works.find(w => w.id === r.sub);
 
     if (cur !== key) {
+      lang = only(r.c) ? r.c.langs[0] : pref;
+      document.getElementById('langBtn').hidden = only(r.c);
       cur = key; setCtx(r.c, r.d); applyStatic();
       if (r.hub) { app.innerHTML = hubPage(); tilt('.course'); countdown(null); }
       else { app.innerHTML = yearPage(r.c, r.d); bindYear(r.c, r.d); }
@@ -419,7 +427,7 @@
       if (img) hero.addEventListener('pointermove', e => { const b = hero.getBoundingClientRect(); img.style.transform = `translate(${((e.clientX - b.left) / b.width - .5) * -3}%,${((e.clientY - b.top) / b.height - .5) * -3}%) scale(1.02)`; });
     } else {
       if (!detail.hidden) { detail.hidden = true; detail.innerHTML = ''; document.body.style.overflow = ''; FX.setTint(null); }
-      document.title = r.hub ? `${I18N.zh.hubTitle} | ${I18N.en.hubTitle} · NTUT` : `${T('course')} ${T('showcase')} ${r.d.year} | ${I18N.en.course}`;
+      document.title = r.hub ? `${I18N.zh.hubTitle} | ${I18N.en.hubTitle} · NTUT` : `${T('course')} ${T('showcase')} ${r.d.year}${only(r.c) ? '' : ' | ' + I18N.en.course}`;
       const target = r.sub && document.getElementById(r.sub);
       if (target) setTimeout(() => target.scrollIntoView({ behavior: 'smooth' }), 30);
       else if (!r.sub) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -438,7 +446,7 @@
   detail.addEventListener('click', e => { if (e.target === detail && ctx.d) location.hash = `#/${ctx.c.id}/${ctx.d.year}/works`; });
 
   document.getElementById('langBtn').addEventListener('click', () => {
-    lang = { both: 'zh', zh: 'en', en: 'both' }[lang]; localStorage.setItem('iipt-lang2', lang);
+    pref = lang = { both: 'zh', zh: 'en', en: 'both' }[pref]; localStorage.setItem('iipt-lang2', pref);
     const y = window.scrollY; cur = null; route(); window.scrollTo(0, y);
   });
   const sb = document.getElementById('soundBtn');
@@ -455,7 +463,7 @@
     sessionStorage.setItem('iipt-boot', 1);
     const head = ['> NTUT/SHOW v' + new Date().getFullYear() + '.12', '> init sensors ........ [ OK ]', '> camera / mic / hands  [ OK ]'];
     const body = ctx.d
-      ? ['> loading ' + ctx.d.works.length + ' works ....... [ OK ]', ...ctx.d.works.map(w => '  · ' + (w.order ? pad(w.order) : 'G' + w.group) + '  ' + w.title.en), '> ' + ctx.c.name.zh + ' :: ready_']
+      ? ['> loading ' + ctx.d.works.length + ' works ....... [ OK ]', ...ctx.d.works.map(w => '  · ' + (w.order ? pad(w.order) : 'G' + w.group) + '  ' + (only(ctx.c) ? w.title.zh : w.title.en)), '> ' + ctx.c.name.zh + ' :: ready_']
       : ['> loading ' + COURSES.length + ' courses ..... [ OK ]', ...COURSES.map(c => '  · ' + c.short + '  ' + c.name.en), '> 課程期末展演 :: ready_'];
     const lines = [...head, ...body, ''];
     let i = 0; const go = () => { pre.textContent += lines[i++] + '\n'; if (i < lines.length) setTimeout(go, 70); else setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 700); }, 350); };

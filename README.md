@@ -23,7 +23,7 @@ Bilingual (繁中 / English) archive of end-of-semester course showcases at NTUT
 4. 把 index.html 裡的 `IIPT_V` 數字加一，commit 並 push，GitHub Pages 會自動更新。
 
 每件作品的欄位 / Work fields: `id`, `group`, `title{zh,en}`, `sub{zh,en}`, `image`, `video`（Google Drive 檔案 ID，可留空）, `tags`, `tech`, `color`, `members[{zh,en}]`, `desc{zh,en}`（可省略）。
-現場演出類課程可再加 `order`（演出順序）、`slot`（時段）；年度資料可加 `breaks`（中場休息）、`heroImage`（首屏主視覺）、`ui`（覆寫介面文字）。沒有 `image` 的作品會自動產生聲波封面。
+單語課程在 courses.js 加 `langs: ["zh"]`。現場演出類課程可再加 `order`（演出順序）、`slot`（時段）；年度資料可加 `breaks`（中場休息）、`heroImage`（首屏主視覺）、`ui`（覆寫介面文字）。沒有 `image` 的作品會自動產生聲波封面。
 
 ## 本機預覽 / Local preview
 ```

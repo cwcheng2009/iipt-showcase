@@ -6,6 +6,7 @@
  * To add a course: add an object below and create data/<course id>-<year>.js (copy an existing one).
  * To add a year: put it first in that course's `years` and create data/<course id>-<year>.js.
  *
+ * langs: ["zh"] 表示這門課只顯示中文（不寫則中英對照）; langs: ["zh"] = Chinese only (omit for bilingual).
  * theme: 主色 c1 / 輔色 c2 / 第三色 c3（粒子與按鈕顏色）; main, accent and third colour.
  */
 window.IIPT_COURSES = [
@@ -13,6 +14,7 @@ window.IIPT_COURSES = [
     id: "dmsd",
     short: "DMSD",
     name: { zh: "數位音樂與聲音設計", en: "Digital Music & Sound Design" },
+    langs: ["zh"], // 中文課，只顯示中文 / taught in Chinese, shown in Chinese only
     showcase: { zh: "期末展演", en: "Final Performance" },
     about: {
       zh: "「數位音樂與聲音設計」是國立臺北科技大學的課程。學生把演唱、編曲與聲音設計結合即時影像、聲音偵測與手勢辨識，讓聲音直接推動舞台上的畫面，並在學期末以現場演出發表。本網站逐年紀錄每一屆的成果。",

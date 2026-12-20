@@ -1,7 +1,7 @@
 /* 數位音樂與聲音設計 2026 期末展演資料 / DMSD 2026 final performance data
  * 作品依演出順序排列；order＝演出順序，group＝組別，slot＝演出時段。
  * Works are in running order; order = running order, group = team number, slot = time slot.
- * 英文標題為暫譯，待各組確認 / English titles are provisional translations pending each team's review.
+ * 本課只顯示中文（見 data/courses.js 的 langs），en 欄位目前不會顯示 / this course is Chinese-only; en fields are not shown.
  * 可加上 desc: { zh, en } 作品介紹、image 圖片、video（Google Drive 檔案 ID）。
  */
 IIPT.register({

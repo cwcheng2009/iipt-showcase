@@ -274,3 +274,4 @@ nav a.all{border-left:1px solid var(--line);padding-left:14px}
 .rg small{display:block;font-size:10px;color:var(--dim);letter-spacing:0}
 .ros{grid-template-columns:96px minmax(180px,1fr) 2fr}
 @media (max-width:760px){.ros{grid-template-columns:70px 1fr}}
+#langBtn[hidden]{display:none}
