@@ -1,8 +1,8 @@
-/* 2026 期末展資料 / 2026 showcase data
- * 新增年份：複製本檔改成 data/2027.js，並在 data/years.js 加上一行。
- * To add a year: copy this file to data/2027.js and register it in data/years.js.
+/* 互動裝置與表演科技 2026 期末展資料 / IIPT 2026 showcase data
+ * 新增年份或課程的方法見 data/courses.js / see data/courses.js to add a year or a course
  */
-IIPT.registerYear({
+IIPT.register({
+  course: "iipt",
   year: 2026,
   edition: { zh: "第一屆紀錄", en: "Edition 01" },
   theme: { zh: "手勢・聲音・光", en: "Gesture · Voice · Light" },
@@ -21,7 +21,8 @@ IIPT.registerYear({
     dateText: { zh: "2026 年 12 月 22 日（週二）13:10 – 14:30", en: "Tue, 22 Dec 2026 · 13:10 – 14:30" },
     venue: { zh: "國立臺北科技大學 光華館 400 教室", en: "Room 400, Guanghua Building, National Taipei University of Technology" },
     map: "https://www.google.com/maps/search/?api=1&query=%E5%9C%8B%E7%AB%8B%E8%87%BA%E5%8C%97%E7%A7%91%E6%8A%80%E5%A4%A7%E5%AD%B8%E5%85%89%E8%8F%AF%E9%A4%A8",
-    free: { zh: "免費入場・歡迎親自體驗", en: "Free admission · Come and play" }
+    free: { zh: "免費入場・歡迎親自體驗", en: "Free admission · Come and play" },
+    radar: "NTUT\n光華館 400"
   },
   tags: {
     gesture: { zh: "手勢", en: "Gesture" },

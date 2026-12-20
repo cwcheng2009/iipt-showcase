@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>互動裝置與表演科技 期末展 | Interactive Installation & Performance Technology Showcase</title>
-<meta name="description" content="國立臺北科技大學「互動裝置與表演科技」課程期末成果展。Final showcase of the Interactive Installation & Performance Technology course, NTUT.">
-<meta property="og:title" content="互動裝置與表演科技 期末展 · IIPT Showcase">
-<meta property="og:description" content="2026.12.22 13:10–14:30 · 臺北科技大學 光華館 400 · 8 interactive works">
-<meta property="og:image" content="https://cwcheng2009.github.io/iipt-showcase/assets/2026/poster-zh.jpg">
+<title>課程期末展演 | NTUT Course Showcases</title>
+<meta name="description" content="國立臺北科技大學課程期末展演：數位音樂與聲音設計、互動裝置與表演科技。End-of-semester course showcases at NTUT: Digital Music & Sound Design, Interactive Installation & Performance Technology.">
+<meta property="og:title" content="北科課程期末展演 · NTUT Course Showcases">
+<meta property="og:description" content="數位音樂與聲音設計 12/21 13:10 · 互動裝置與表演科技 12/22 13:10 · 國立臺北科技大學">
+<meta property="og:image" content="https://cwcheng2009.github.io/iipt-showcase/assets/og-courses.jpg">
 <meta name="theme-color" content="#05060a">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2305060a'/><circle cx='16' cy='16' r='7' fill='none' stroke='%233fffd2' stroke-width='2.5'/><circle cx='16' cy='16' r='2' fill='%23ff4fa3'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Noto+Sans+TC:wght@400;700;900&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=18">
+<link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
 <canvas id="field" aria-hidden="true"></canvas>
@@ -25,7 +25,7 @@
 <header id="top">
   <a class="brand" href="#/" data-sfx>
     <span class="dot"></span>
-    <span class="brand-t"><b data-i18n="brandShort">IIPT</b><small data-i18n="brand">互動裝置與表演科技</small></span>
+    <span class="brand-t"><b data-i18n="brandShort">NTUT</b><small data-i18n="brand">課程期末展演</small></span>
   </a>
   <nav id="nav"></nav>
   <div class="tools">
@@ -49,19 +49,19 @@
 
 <footer id="foot">
   <div class="marquee"><div class="mq-in" id="marquee"></div></div>
-  <p><span data-i18n="footer">國立臺北科技大學・互動裝置與表演科技課程</span> · <span id="yearNow"></span></p>
+  <p><span data-i18n="footer">國立臺北科技大學・課程期末展演</span> · <span id="yearNow"></span></p>
 </footer>
 
-<script src="js/i18n.js?v=18"></script>
-<script>window.IIPT_V = "18"; /* 改資料後把數字加一，避免瀏覽器讀到舊檔 / bump after editing data */</script>
-<script src="data/years.js?v=18"></script>
+<script src="js/i18n.js?v=20"></script>
+<script>window.IIPT_V = "20"; /* 改資料後把數字加一，避免瀏覽器讀到舊檔 / bump after editing data */</script>
+<script src="data/courses.js?v=20"></script>
 <script>
-  // 依年份清單載入資料 / load each year's data file
-  window.IIPT = { years: {}, registerYear(d) { this.years[d.year] = d; } };
-  for (const y of window.IIPT_YEARS) document.write('<script src="data/' + y + '.js?v=' + window.IIPT_V + '"><\/script>');
+  // 依課程與年份載入資料 data/<課程>-<年份>.js / load data/<course>-<year>.js for every course and year
+  window.IIPT = { data: {}, register(d) { (this.data[d.course] = this.data[d.course] || {})[d.year] = d; } };
+  for (const c of window.IIPT_COURSES) for (const y of c.years) document.write('<script src="data/' + c.id + '-' + y + '.js?v=' + window.IIPT_V + '"><\/script>');
 </script>
-<script src="js/fx.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
-<script type="module" src="js/gesture.js?v=18"></script>
+<script src="js/fx.js?v=20"></script>
+<script src="js/app.js?v=20"></script>
+<script type="module" src="js/gesture.js?v=20"></script>
 </body>
 </html>

@@ -6,7 +6,8 @@
   let W = 0, H = 0, P = [], targets = null, ripples = [];
   const ptr = { x: -9999, y: -9999, vx: 0, vy: 0, down: false, active: false, hand: false };
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const palette = ['#3fffd2', '#ff4fa3', '#7da2ff', '#ffffff'];
+  const DEF_PAL = ['#3fffd2', '#ff4fa3', '#7da2ff', '#ffffff'];
+  let palette = DEF_PAL;
   let tint = null;
 
   function resize() {
@@ -45,7 +46,7 @@
   }
   function clearText() { targets = null; lastText = null; P.forEach(p => { p.tx = p.ty = null; }); }
   function burst(x, y, color) {
-    ripples.push({ x, y, r: 0, a: 1, c: color || '#3fffd2' });
+    ripples.push({ x, y, r: 0, a: 1, c: color || palette[0] });
     P.forEach(p => {
       const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1;
       if (d < 260) { const f = (260 - d) / 260 * 14; p.vx += dx / d * f; p.vy += dy / d * f; }
@@ -255,7 +256,9 @@
     };
   })();
 
-  window.FX = { setText, clearText, burst, move, ptr, SFX, setTint(c) { tint = c; } };
+  // 換課程時更換粒子顏色 / recolour particles per course
+  function setPalette(pal) { palette = pal || DEF_PAL; P.forEach(p => { p.c = palette[(Math.random() * palette.length) | 0]; }); }
+  window.FX = { setText, clearText, burst, move, ptr, SFX, setPalette, setTint(c) { tint = c; } };
   resize();
   if (!reduced) frame(); else { ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H); }
 })();

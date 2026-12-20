@@ -4,7 +4,7 @@ window.I18N = {
     brand: "互動裝置與表演科技", brandShort: "IIPT",
     course: "互動裝置與表演科技", courseEn: "Interactive Installation & Performance Technology",
     showcase: "期末成果展", gesture: "手勢模式", sound: "音效",
-    navWorks: "作品", trailerK: "宣傳影片", soundOn: "音效已開啟：移動滑鼠聽聽看", soundOff: "音效已靜音", soundMutedHint: "音效目前是靜音，按右上角「音效」開啟", postersK: "宣傳海報", download: "下載", navArtists: "創作者", artistsK: "02 / 創作者名單", artistsH: "創作者", artistsSub: "{n} 位創作者，8 個團隊。點名字進入該組作品。", navVisit: "參觀資訊", navArchive: "歷屆", navAbout: "關於",
+    navWorks: "作品", trailerK: "宣傳影片", soundOn: "音效已開啟：移動滑鼠聽聽看", soundOff: "音效已靜音", soundMutedHint: "音效目前是靜音，按右上角「音效」開啟", postersK: "宣傳海報", download: "下載", navArtists: "創作者", artistsK: "02 / 創作者名單", artistsH: "創作者", artistsSub: "{n} 位創作者，{g} 個團隊。點名字進入該組作品。", navVisit: "參觀資訊", navArchive: "歷屆", navAbout: "關於",
     explore: "進入展覽", works: "展出作品", worksSub: "滑過卡片看見訊號，點開閱讀作品與作者",
     all: "全部", group: "第 {n} 組", members: "創作者", tech: "技術", interaction: "互動方式",
     watch: "觀看 30 秒示範影片", noVideo: "示範影片即將上線", back: "返回", prev: "上一件", next: "下一件",
@@ -20,13 +20,18 @@ window.I18N = {
     gestureReady: "已偵測：舉起你的手吧！", gestureOff: "手勢模式已關閉",
     touchHint: "點擊或拖曳畫面：粒子與聲音會回應你", mouseHint: "移動滑鼠、點擊畫面：粒子與聲音會回應你",
     scrollHint: "往下捲動",
-    statWorks: "件作品", statArtists: "位創作者", statMins: "分鐘展演"
+    statWorks: "件作品", statArtists: "位創作者", statMins: "分鐘展演",
+    uni: "國立臺北科技大學", hubShort: "NTUT", hubTitle: "課程期末展演", hubEn: "NTUT Course Showcases",
+    hubSub: "國立臺北科技大學的課程期末展演都在這裡。選一門課，看看每一年的作品、演出時間與創作者。",
+    coursesK: "課程", courses: "選擇課程", allCourses: "所有課程", otherCourses: "其他課程",
+    slot: "演出時段", noDesc: "作品介紹即將上線", soonIn: "{n} 天後開始", today: "今天登場", tomorrow: "明天登場",
+    coming: "陸續加入", comingSub: "更多課程將陸續加入"
   },
   en: {
     brand: "Interactive Installation & Performance Tech", brandShort: "IIPT",
     course: "Interactive Installation & Performance Technology", courseEn: "互動裝置與表演科技",
     showcase: "Final Showcase", gesture: "Gesture", sound: "Sound",
-    navWorks: "Works", trailerK: "Trailer", soundOn: "Sound on: move the mouse and listen", soundOff: "Sound muted", soundMutedHint: "Sound is muted. Tap Sound at the top right to turn it on.", postersK: "Posters", download: "Download", navArtists: "Artists", artistsK: "Artist list", artistsH: "Artists", artistsSub: "{n} artists in 8 teams. Click a team to see its work.", navVisit: "Visit", navArchive: "Archive", navAbout: "About",
+    navWorks: "Works", trailerK: "Trailer", soundOn: "Sound on: move the mouse and listen", soundOff: "Sound muted", soundMutedHint: "Sound is muted. Tap Sound at the top right to turn it on.", postersK: "Posters", download: "Download", navArtists: "Artists", artistsK: "Artist list", artistsH: "Artists", artistsSub: "{n} artists in {g} teams. Click a team to see its work.", navVisit: "Visit", navArchive: "Archive", navAbout: "About",
     explore: "Enter the show", works: "Works", worksSub: "Hover a card to catch its signal. Open it to meet the work and its makers.",
     all: "All", group: "Group {n}", members: "Artists", tech: "Tech", interaction: "Interaction",
     watch: "Watch the 30-second demo", noVideo: "Demo video coming soon", back: "Back", prev: "Prev", next: "Next",
@@ -42,6 +47,11 @@ window.I18N = {
     gestureReady: "Tracking. Raise your hand!", gestureOff: "Gesture mode off",
     touchHint: "Tap or drag: particles and sound react to you", mouseHint: "Move and click: particles and sound react to you",
     scrollHint: "Scroll",
-    statWorks: "works", statArtists: "artists", statMins: "minutes live"
+    statWorks: "works", statArtists: "artists", statMins: "minutes live",
+    uni: "National Taipei University of Technology", hubShort: "NTUT", hubTitle: "Course Showcases", hubEn: "國立臺北科技大學 課程期末展演",
+    hubSub: "Every end-of-semester course showcase at National Taipei University of Technology, in one place. Pick a course to see each year's works, schedule and artists.",
+    coursesK: "Courses", courses: "Choose a course", allCourses: "All courses", otherCourses: "Other courses",
+    slot: "Time slot", noDesc: "Description coming soon", soonIn: "Starts in {n} days", today: "On today", tomorrow: "Tomorrow",
+    coming: "More soon", comingSub: "More courses will be added"
   }
 };
