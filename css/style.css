@@ -275,3 +275,14 @@ nav a.all{border-left:1px solid var(--line);padding-left:14px}
 .ros{grid-template-columns:96px minmax(180px,1fr) 2fr}
 @media (max-width:760px){.ros{grid-template-columns:70px 1fr}}
 #langBtn[hidden]{display:none}
+/* 麵包屑：回個人網站與所有課程 / breadcrumb back to the personal site and all courses */
+#crumb{position:fixed;top:63px;left:0;right:0;z-index:85;display:flex;align-items:center;gap:8px;padding:6px clamp(16px,3vw,40px);font-size:13px;white-space:nowrap;overflow:hidden;
+  background:rgba(5,6,10,.82);border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(8px)}
+#crumb a{color:var(--c1);text-decoration:none;border-bottom:1px dashed transparent}
+#crumb a:hover,#crumb a:focus-visible{border-bottom-color:var(--c1)}
+#crumb i{font-style:normal;color:var(--dim)}
+#crumb b{font-weight:600;color:var(--fg);overflow:hidden;text-overflow:ellipsis}
+#app>section:first-child{margin-top:34px}
+.d-wrap{padding-top:118px}
+@media (max-width:560px){#crumb .cl{display:none}#crumb{font-size:12px}}
+#app section[id]{scroll-margin-top:100px}

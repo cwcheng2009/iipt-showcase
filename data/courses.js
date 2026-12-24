@@ -7,6 +7,7 @@
  * To add a year: put it first in that course's `years` and create data/<course id>-<year>.js.
  *
  * langs: ["zh"] 表示這門課只顯示中文（不寫則中英對照）; langs: ["zh"] = Chinese only (omit for bilingual).
+ * hideWorks: true 表示不顯示個別學生作品，只留海報、展演資訊與課程介紹; hideWorks: true hides the individual works.
  * theme: 主色 c1 / 輔色 c2 / 第三色 c3（粒子與按鈕顏色）; main, accent and third colour.
  */
 window.IIPT_COURSES = [
@@ -15,6 +16,7 @@ window.IIPT_COURSES = [
     short: "DMSD",
     name: { zh: "數位音樂與聲音設計", en: "Digital Music & Sound Design" },
     langs: ["zh"], // 中文課，只顯示中文 / taught in Chinese, shown in Chinese only
+    hideWorks: true, // 不顯示個別學生作品（作品清單、作品頁、演出者）；改成 false 即恢復 / hide individual student works; set to false to show them again
     showcase: { zh: "期末展演", en: "Final Performance" },
     about: {
       zh: "「數位音樂與聲音設計」是國立臺北科技大學的課程。學生把演唱、編曲與聲音設計結合即時影像、聲音偵測與手勢辨識，讓聲音直接推動舞台上的畫面，並在學期末以現場演出發表。本網站逐年紀錄每一屆的成果。",

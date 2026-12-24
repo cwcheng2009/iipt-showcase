@@ -27,6 +27,9 @@
   const paras = s => esc(s).split(/\n\s*\n/).map(p => '<p>' + p.replace(/\n/g, '<br>') + '</p>').join('');
   // 只有中文的課程 / courses shown in one language only (langs: ["zh"])
   const only = c => !!(c && c.langs && c.langs.length === 1);
+  // 不公開個別作品的課程 / courses whose individual works are hidden (hideWorks: true)
+  const hid = c => !!(c && c.hideWorks);
+  const shown = (c, d) => hid(c) ? [] : d.works;
   const LBx = (o, c) => only(c) ? esc(o[c.langs[0]] ?? o.zh) : LB(o);
   const TBx = (k, c, vars) => only(c) ? tl(c.langs[0], k, vars) : TB(k, vars);
   const pad = n => String(n).padStart(2, '0');
@@ -92,14 +95,17 @@
     let works;
     if (ctx.d) {
       const base = `#/${ctx.c.id}/${ctx.d.year}`;
-      nav.innerHTML = `<a href="${base}/works">${TB('navWorks')}</a><a href="${base}/artists">${TB('navArtists')}</a><a href="${base}/visit">${TB('navVisit')}</a><a href="${base}/archive">${TB('navArchive')}</a><a href="${base}/about">${TB('navAbout')}</a>` +
+      nav.innerHTML = (hid(ctx.c) ? '' : `<a href="${base}/works">${TB('navWorks')}</a><a href="${base}/artists">${TB('navArtists')}</a>`) + `<a href="${base}/visit">${TB('navVisit')}</a><a href="${base}/archive">${TB('navArchive')}</a><a href="${base}/about">${TB('navAbout')}</a>` +
         (COURSES.length > 1 ? `<a href="#/" class="all">${TB('allCourses')}</a>` : '');
-      works = ctx.d.works.map(w => [w, ctx.c]);
+      works = shown(ctx.c, ctx.d).map(w => [w, ctx.c]);
     } else {
       nav.innerHTML = COURSES.map(c => `<a href="#/${c.id}">${LBx(c.name, c)}</a>`).join('');
-      works = COURSES.flatMap(c => DB[c.id][c.years[0]].works.map(w => [w, c]));
+      works = COURSES.flatMap(c => shown(c, DB[c.id][c.years[0]]).map(w => [w, c]));
     }
-    const items = works.map(([w, c]) => `<span>${esc(w.title.zh)}${!only(c) && w.title.zh !== w.title.en ? ' · ' + esc(w.title.en) : ''}</span><i>✦</i>`).join('');
+    // 麵包屑：個人網站 › 所有課程 › 目前課程 / breadcrumb: personal site › all courses › this course
+    document.getElementById('crumb').innerHTML = `<a href="https://cwcheng2009.github.io/#course">← <span class="cl">鄭建文 </span>ILAB<span class="cl"> 網站</span></a><i>›</i>` +
+      (ctx.d ? `<a href="#/">${T('allCourses')}</a><i>›</i><b>${esc(ctx.c.name[only(ctx.c) ? ctx.c.langs[0] : (lang === 'en' ? 'en' : 'zh')])}</b>` : `<b>${T('allCourses')}</b>`);
+    const items = !works.length && ctx.d ? `<span>${esc(ctx.c.name.zh)}</span><i>✦</i><span>${esc(L(ctx.d.theme))}</span><i>✦</i>`.repeat(3) : works.map(([w, c]) => `<span>${esc(w.title.zh)}${!only(c) && w.title.zh !== w.title.en ? ' · ' + esc(w.title.en) : ''}</span><i>✦</i>`).join('');
     document.getElementById('marquee').innerHTML = items + items;
   }
 
@@ -136,7 +142,7 @@
               <h3>${LBx(c.name, c)}</h3>
               <p class="when">${LBx(d.event.dateText, c)}</p>
               <p class="where">${LBx(d.event.venue, c)}</p>
-              <div class="cfoot"><span class="tag">${TBx('worksCount', c, { n: d.works.length })}</span><span class="cstat">${status(d, c)}</span><span class="go">→</span></div>
+              <div class="cfoot"><span class="tag">${hid(c) ? LBx(c.showcase, c) : TBx('worksCount', c, { n: d.works.length })}</span><span class="cstat">${status(d, c)}</span><span class="go">→</span></div>
             </div>
           </a>`;
         }).join('')}
@@ -148,7 +154,7 @@
   // ---------- 年度頁 / year page ----------
   function yearPage(c, d) {
     const base = `#/${c.id}/${d.year}`;
-    const ev = d.event, artists = d.works.reduce((n, w) => n + w.members.length, 0);
+    const H = hid(c), ev = d.event, artists = d.works.reduce((n, w) => n + w.members.length, 0);
     const mins = Math.round((new Date(ev.end) - new Date(ev.start)) / 60000);
     const tagKeys = [...new Set(d.works.flatMap(w => w.tags))];
     const isTouch = matchMedia('(hover:none)').matches;
@@ -165,8 +171,8 @@
       </div>
       <div id="cd"></div>
       <div class="cta">
-        <a class="btn" href="${base}/works">${TB('explore')} →</a>
-        <a class="btn ghost" href="${base}/visit">${TB('visit')}</a>
+        ${H ? `<a class="btn" href="${base}/visit">${TB('visit')} →</a>` : `<a class="btn" href="${base}/works">${TB('explore')} →</a>
+        <a class="btn ghost" href="${base}/visit">${TB('visit')}</a>`}
       </div>
       <p class="sub" style="margin-top:22px;font-family:var(--mono);font-size:12px">↳ ${isTouch ? TB('touchHint') : TB('mouseHint')}</p>
       <div class="hint">${TB('scrollHint')}</div>
@@ -177,14 +183,14 @@
       <h2 class="sec">${LB(d.theme)}</h2>
       <p class="sub" style="font-size:18px;color:var(--fg)">${LB(d.intro)}</p>
       <p class="sub">${TB('aboutText')}</p>
-      <div class="stats">
-        <div><b data-count="${d.works.length}">0</b><span>${TB('statWorks')}</span></div>
-        <div><b data-count="${artists}">0</b><span>${TB('statArtists')}</span></div>
+      <div class="stats"${H ? ' style="max-width:260px;grid-template-columns:1fr"' : ''}>
+        ${H ? '' : `<div><b data-count="${d.works.length}">0</b><span>${TB('statWorks')}</span></div>
+        <div><b data-count="${artists}">0</b><span>${TB('statArtists')}</span></div>`}
         <div><b data-count="${mins}">0</b><span>${TB('statMins')}</span></div>
       </div>
     </section>
 
-    <section id="works">
+    ${H ? '' : `<section id="works">
       <div class="kicker">01 / ${TB('works')}</div>
       <h2 class="sec reveal">${T('works')} <span style="color:var(--dim)">${pad(d.works.length)}</span>${lang === 'both' ? `<span class="en2" lang="en">${I18N.en.works}</span>` : ''}</h2>
       <p class="sub">${TB('worksSub')}</p>
@@ -222,7 +228,7 @@
           <span class="rn">${w.members.map(m => `<b>${LB(m)}</b>`).join('')}</span>
         </a>${w.order ? brk(w.order) : ''}`).join('')}
       </div>
-    </section>
+    </section>`}
 
     <section id="visit" class="reveal">
       <div class="kicker">03 / ${TB('visit')}</div>
@@ -255,7 +261,7 @@
       <h2 class="sec">${TB('archive')}</h2>
       <p class="sub">${TB('archiveSub')}</p>
       <div class="years">
-        ${c.years.map(y => `<a class="yearcard" href="#/${c.id}/${y}"><b>${y}</b><span>${TB('worksCount', { n: DB[c.id][y].works.length })} · ${LB(DB[c.id][y].theme)}</span></a>`).join('')}
+        ${c.years.map(y => `<a class="yearcard" href="#/${c.id}/${y}"><b>${y}</b><span>${hid(c) ? '' : TB('worksCount', { n: DB[c.id][y].works.length }) + ' · '}${LB(DB[c.id][y].theme)}</span></a>`).join('')}
         <div class="yearcard soon"><b>${next}</b><span>coming soon</span></div>
       </div>
       ${others.length ? `<div class="kicker" style="margin-top:50px">${TB('otherCourses')}</div>
@@ -403,8 +409,12 @@
 
   function route() {
     const r = parse(); ctx = r;
+    // 隱藏作品的課程：作品、演出者與作品頁的網址都回到課程頁 / hidden works: old work/artist links land on the course page
+    if (r.c && hid(r.c) && r.sub && (r.sub === 'works' || r.sub === 'artists' || r.d.works.some(w => w.id === r.sub))) {
+      history.replaceState(null, '', `#/${r.c.id}/${r.d.year}`); r.sub = undefined;
+    }
     const key = r.hub ? 'hub' : r.c.id + '/' + r.d.year;
-    const work = r.d && r.d.works.find(w => w.id === r.sub);
+    const work = r.d && shown(r.c, r.d).find(w => w.id === r.sub);
 
     if (cur !== key) {
       lang = only(r.c) ? r.c.langs[0] : pref;
@@ -463,7 +473,7 @@
     sessionStorage.setItem('iipt-boot', 1);
     const head = ['> NTUT/SHOW v' + new Date().getFullYear() + '.12', '> init sensors ........ [ OK ]', '> camera / mic / hands  [ OK ]'];
     const body = ctx.d
-      ? ['> loading ' + ctx.d.works.length + ' works ....... [ OK ]', ...ctx.d.works.map(w => '  · ' + (w.order ? pad(w.order) : 'G' + w.group) + '  ' + (only(ctx.c) ? w.title.zh : w.title.en)), '> ' + ctx.c.name.zh + ' :: ready_']
+      ? hid(ctx.c) ? ['> ' + ctx.c.name.zh + ' :: ready_'] : ['> loading ' + ctx.d.works.length + ' works ....... [ OK ]', ...ctx.d.works.map(w => '  · ' + (w.order ? pad(w.order) : 'G' + w.group) + '  ' + (only(ctx.c) ? w.title.zh : w.title.en)), '> ' + ctx.c.name.zh + ' :: ready_']
       : ['> loading ' + COURSES.length + ' courses ..... [ OK ]', ...COURSES.map(c => '  · ' + c.short + '  ' + c.name.en), '> 課程期末展演 :: ready_'];
     const lines = [...head, ...body, ''];
     let i = 0; const go = () => { pre.textContent += lines[i++] + '\n'; if (i < lines.length) setTimeout(go, 70); else setTimeout(() => { b.classList.add('done'); setTimeout(() => b.remove(), 700); }, 350); };
